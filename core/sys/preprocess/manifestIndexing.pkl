@@ -1,8 +1,6 @@
-module bark.preprocess.ManifestIndex
-
 import "../constants.pkl" as Constants
 import "../Errors.pkl" as Errors
-import "../PathScope.pkl" as PathScope
+import "../pathScope.pkl" as PathScope
 
 class ManifestIndexEntry {
   manifestPath: String

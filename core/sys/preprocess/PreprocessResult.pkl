@@ -1,0 +1,7 @@
+import "manifestIndexing.pkl" as manifestIndexing
+import "../project/directoryShape.pkl" as dirShape
+import "../Errors.pkl" as Errors
+
+manifestIndex: manifestIndexing.ManifestIndex
+directoryPaths: List<dirShape.Path>
+errors: List<Errors.Error>

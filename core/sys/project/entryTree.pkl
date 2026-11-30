@@ -1,4 +1,4 @@
-module bark.project.EntryTree
+module bark.project.entryTree
 
 import "../constants.pkl" as Constants
 

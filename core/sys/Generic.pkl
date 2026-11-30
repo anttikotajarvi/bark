@@ -14,3 +14,15 @@ typealias SchemaPath = String(
 
 
 typealias Env = Mapping<String, String> 
+/// A file for the CLI to write, as plain data that crosses the message passing API.
+/// Pkl's `FileOutput` does not: it carries a renderer and lazy `value`/`text`/`bytes`.
+/// Text is written as UTF-8, bytes as they are.
+class SerializableFileOutput {
+  content: String | Bytes
+}
+
+/// Evaluates `output` into a SerializableFileOutput. Output from a text renderer
+/// stays text; output from a `BytesRenderer` becomes bytes.
+function serializeFileOutput(output: FileOutput): SerializableFileOutput = new {
+  content = if (output.renderer is BytesRenderer) output.bytes else output.text
+}

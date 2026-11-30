@@ -1,10 +1,10 @@
-module bark.postprocess.SpecialValues
+module bark.postprocess.specialValues
 
 import "../constants.pkl" as Constants
-import "ValueWalk.pkl" as ValueWalk
+import "valueWalk.pkl" as valueWalk
 
 function hasMarker(value: Any, marker: String): Boolean =
-  ValueWalk.isObjectLike(value) &&
+  valueWalk.isObjectLike(value) &&
   value.hasProperty(Constants.BARK_MARKER_FIELD) &&
   value.getPropertyOrNull(Constants.BARK_MARKER_FIELD) == marker
 

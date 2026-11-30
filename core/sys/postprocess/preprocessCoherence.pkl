@@ -1,4 +1,4 @@
-module bark.postprocess.PreprocessCoherence
+module bark.postprocess.preprocessCoherence
 
 import "../Errors.pkl" as Errors
 

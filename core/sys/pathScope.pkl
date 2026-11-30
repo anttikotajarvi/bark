@@ -1,5 +1,3 @@
-module bark.PathScope
-
 import "constants.pkl" as Constants
 
 function keepUserLocalPath(path: String): Boolean =
@@ -19,3 +17,4 @@ local function hasBarkSegment(path: String): Boolean =
   path == Constants.BARK_DIRNAME ||
     path.startsWith("\(Constants.BARK_DIRNAME)/") ||
     path.contains("/\(Constants.BARK_DIRNAME)/")
+ 
