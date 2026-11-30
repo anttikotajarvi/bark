@@ -1,0 +1,6 @@
+/// A Bark validation error that can be carried through generated data without
+/// turning it into a Pkl evaluation failure.
+module bark.sys.Error
+
+code: String
+message: String

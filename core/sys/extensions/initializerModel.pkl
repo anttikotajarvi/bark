@@ -3,14 +3,14 @@
 /// Named initializers (`Initializer`) are declared in the registry and apply to
 /// paths matching their `target`. Defaults (`DefaultInitializer`) are keyed by role
 /// in the context and are used when no initializer is named.
-module bark.sys.extensions.Initializers
+module bark.sys.extensions.initializerModel
 
 import "pkl:json"
 
-import "../GraphModel.pkl" as GraphModel
-import "../Generic.pkl" as Generic
-import "../io/PathResolver.pkl" as PathResolver
-import "../../Config.pkl" as Config
+import "../graphModel.pkl"
+import "../generic.pkl"
+import "../io/pathResolver.pkl"
+import "../../Config.pkl"
 
 /// What `generate` returns: a FileOutput for a file target (tableEntry), otherwise
 /// a Mapping of files relative to the target directory.
@@ -19,7 +19,7 @@ typealias Generated = FileOutput | Mapping<String, FileOutput>
 /// A process the CLI runs.
 class Command {
   args: List<String>
-  env: Generic.Env = new Mapping {}
+  env: generic.Env = new Mapping {}
 }
 
 /// Runs before `generate`; the command's stdout reaches `generate` as `input`.
@@ -36,7 +36,7 @@ class HookEvaluated {
 
 class InitializerContext {
   /// What the initializer is running for: role, schema, name, matching initializers.
-  pathInfo: PathResolver.PathInfo
+  pathInfo: pathResolver.PathInfo
 
   /// Bark configuration of the data repo.
   config: Config
@@ -59,15 +59,15 @@ abstract class InitializerBase {
   generate: (InitializerContext) -> Generated
 
   /// Calls `generate` for a target of the given role and checks the result against it.
-  function run(role: GraphModel.PathRole, ctx: InitializerContext): Generated(
-    if (GraphModel.isFileRole(role)) this is FileOutput else this is Mapping
+  function run(role: graphModel.PathRole, ctx: InitializerContext): Generated(
+    if (graphModel.isFileRole(role)) this is FileOutput else this is Mapping
   ) = generate.apply(ctx)
 }
 
 /// The paths a named initializer applies to.
 class Target {
-  role: GraphModel.PathRole
-  schema: GraphModel.Schema
+  role: graphModel.PathRole
+  schema: graphModel.Schema
 }
 
 /// An initializer declared by name in the registry, for paths matching `target`.
@@ -76,5 +76,5 @@ class Initializer extends InitializerBase {
 }
 
 /// The initializer used for a role when none is named. Has no `target`: the role
-/// is the key it is registered under (see `defaults/Defaults.pkl`).
+/// is the key it is registered under (see `defaults/defaultInitializers.pkl`).
 class DefaultInitializer extends InitializerBase {}

@@ -1,15 +1,18 @@
-module Generic
+module bark.sys.generic
 
-import "constants.pkl" as Constants
+import "constants.pkl"
 
 typealias PosixDirName = String(
   !contains("/"),
   !isEmpty
 )
 typealias PosixFileName = PosixDirName
+
+/// A path relative to the data repo root, as segments: `List("lots", "L1")`.
+typealias Path = List<String>
 typealias SchemaPath = String(
   !contains(".."),
-  endsWith(Constants.PKL_EXTENSION)
+  endsWith(constants.PKL_EXTENSION)
 )
 
 

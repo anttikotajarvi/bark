@@ -3,11 +3,11 @@
 /// to an entry point; `.bark/context.pkl` is just the usual place to define one.
 module bark.Context
 
-import "Config.pkl" as Config
-import "Meta.pkl" as Meta
-import "defaults/Defaults.pkl" as Defaults
-import "sys/GraphModel.pkl" as Sys
-import "sys/extensions/Initializers.pkl" as Initializers
+import "Config.pkl"
+import "Meta.pkl"
+import "defaults/defaultInitializers.pkl"
+import "sys/graphModel.pkl"
+import "sys/extensions/initializerModel.pkl"
 
 /// The registry graph describing the data repo layout.
 graph: Meta.Graph
@@ -17,7 +17,7 @@ initializers: Mapping<String, Meta.Initializer> = new {}
 
 /// Initializers used per role when none is named. Override a role with
 /// `defaults { ["tableEntry"] { generate = ... } }`; the other roles keep the core defaults.
-defaults: Mapping<Sys.PathRole, Initializers.DefaultInitializer> = Defaults.all
+defaults: Mapping<graphModel.PathRole, initializerModel.DefaultInitializer> = defaultInitializers.all
 
 /// Pkl files in the data repo. Keys are relative to the data repo root
 /// (`lots/L1/index.pkl`), values are lazy; bark filters on keys.

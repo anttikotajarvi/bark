@@ -1,0 +1,86 @@
+module bark.sys.render.graphTypes
+
+import "../graphModel.pkl"
+import "syntax.pkl"
+import "schemaImports.pkl"
+
+/// Rendered class declaration, but still structured.
+///
+/// `name` is the generated class name.
+/// `contents` is the raw class body.
+class ClassRender {
+  name: String = ""
+  contents: String = ""
+  isOpen: Boolean = false
+}
+
+/// Rendered projection type for one graph node.
+///
+/// `expr` is the type expression to use at the parent site.
+/// `classDecls` are helper class declarations needed by that expression.
+class TypeRender {
+  expr: String = ""
+  classDecls: List<ClassRender> = List()
+}
+
+function nodeType(node: graphModel.AnyNode, path: List<String>): TypeRender =
+  if (node is graphModel.TableNode) tableNodeType(node)
+  else if (node is graphModel.CollectionNode) collectionNodeType(node, path)
+  else if (node is graphModel.IndexNode) indexNodeType(node)
+  else if (node is graphModel.DirNode) dirNodeType(node, path)
+  else throw("Unrecognized node type: '\(node.type)'")
+
+// Node-specific handlers are one exhaustive compiler implementation. Keeping
+// them local prevents callers from bypassing nodeType's dispatch and path rules.
+// Class names need to be valid identifiers.
+local const function className(path: List<String>): String =
+  path.join("_").replaceAll(Regex("[^A-Za-z0-9_]"), "_")
+
+local const function tableNodeType(node: graphModel.TableNode): TypeRender =
+  new TypeRender {
+    expr = syntax.mapping("G.PosixFileName", schemaImports.moduleNameFromSchema(node._schema))
+  }
+
+local function indexNodeType(node: graphModel.IndexNode): TypeRender =
+  new TypeRender {
+    expr = schemaImports.moduleNameFromSchema(node._schema)
+
+    // Index children are intentionally ignored by the projection type renderer.
+    // They are validation/storage structure, not projected structure.
+  }
+
+local function collectionNodeType(node: graphModel.CollectionNode, path: List<String>): TypeRender =
+  let(entry = nodeType(node._entryNode, path))
+    new TypeRender {
+      expr = syntax.mapping("G.PosixDirName", entry.expr)
+      classDecls = entry.classDecls
+    }
+
+local function dirNodeType(dir: graphModel.DirNode, path: List<String>): TypeRender =
+  let(body = renderDirBody(dir, path))
+  let(cName = className(path))
+    new TypeRender {
+      expr = cName
+      classDecls = body.classDecls + List(new ClassRender {
+        name = cName
+        contents = body.expr
+        isOpen = true
+      })
+    }
+
+local function renderDirBody(dir: graphModel.DirNode, path: List<String>): TypeRender =
+  new Listing<TypeRender> {
+    for (name, node in dir._nodes) {
+      let(child = nodeType(node, path + List(name)))
+        new TypeRender {
+          expr = syntax.field(name, child.expr).trim()
+          classDecls = child.classDecls
+        }
+    }
+  }.fold(new TypeRender {}, (acc, x) -> new TypeRender {
+    expr =
+      if (acc.expr == "") x.expr
+      else "\(acc.expr)\n\(x.expr)"
+
+    classDecls = acc.classDecls + x.classDecls
+  })

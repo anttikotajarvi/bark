@@ -1,4 +1,4 @@
-module Constants
+module bark.sys.constants
 
 const BARK_DIRNAME = ".bark"
 

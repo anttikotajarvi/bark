@@ -1,4 +1,6 @@
-import "constants.pkl" as Constants
+module bark.sys.pathScope
+
+import "constants.pkl"
 
 function keepUserLocalPath(path: String): Boolean =
   !hasBarkSegment(path)
@@ -11,10 +13,10 @@ function keepDirectoryChild(
   path: List<String>, // might need this later
   name: String
 ): Boolean =
-  name != Constants.BARK_DIRNAME
+  name != constants.BARK_DIRNAME
 
 local function hasBarkSegment(path: String): Boolean =
-  path == Constants.BARK_DIRNAME ||
-    path.startsWith("\(Constants.BARK_DIRNAME)/") ||
-    path.contains("/\(Constants.BARK_DIRNAME)/")
+  path == constants.BARK_DIRNAME ||
+    path.startsWith("\(constants.BARK_DIRNAME)/") ||
+    path.contains("/\(constants.BARK_DIRNAME)/")
  

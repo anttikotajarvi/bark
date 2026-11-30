@@ -1,32 +1,34 @@
-module bark.project.DirectoryShape
+module bark.sys.preprocess.directoryShape
 
-import "../Errors.pkl" as Errors
-import "../GraphModel.pkl" as Sys
+import "../Error.pkl"
+import "../errors.pkl"
+import "../generic.pkl"
+import "../graphModel.pkl"
 
-typealias Path = List<String>
+typealias Path = generic.Path
 typealias PathExists = (Path) -> Boolean
 typealias DirectoryChildren = (Path) -> List<String>
 
 class Result {
   paths: List<Path>
-  errors: List<Errors.Error>
+  errors: List<Error>
 }
 
-function staticPaths(graph: Sys.AnyNode): List<Path> =
-  if (graph is Sys.DirNode)
+function staticPaths(graph: graphModel.AnyNode): List<Path> =
+  if (graph is graphModel.DirNode)
     childPaths(graph._nodes, List())
-  else if (graph is Sys.IndexNode)
+  else if (graph is graphModel.IndexNode)
     childPaths(graph._nodes, List())
   else
     List()
 
-function directoryPaths(graph: Sys.AnyNode, children: DirectoryChildren): List<Path> =
+function directoryPaths(graph: graphModel.AnyNode, children: DirectoryChildren): List<Path> =
   expandedDescendantPaths(graph, List(), children)
 
 function missingPaths(paths: List<Path>, exists: PathExists): List<Path> =
   paths.filter((path) -> !exists.apply(path))
 
-function checkStaticPaths(graph: Sys.AnyNode, exists: PathExists, extraInfo: String?): Result =
+function checkStaticPaths(graph: graphModel.AnyNode, exists: PathExists, extraInfo: String?): Result =
   let (paths = staticPaths(graph))
   let (missing = missingPaths(paths, exists))
     result(paths, missing, extraInfo)
@@ -34,7 +36,7 @@ function checkStaticPaths(graph: Sys.AnyNode, exists: PathExists, extraInfo: Str
 // Check existence before callers seed these paths. Once seeded, an absent
 // directory is indistinguishable from a valid directory with no entries.
 function checkDirectoryShape(
-  graph: Sys.AnyNode,
+  graph: graphModel.AnyNode,
   exists: PathExists,
   children: DirectoryChildren,
   extraInfo: String?,
@@ -45,14 +47,14 @@ function checkDirectoryShape(
 
 local function result(resolvedPaths: List<Path>, missingPaths: List<Path>, context: String?): Result = new Result {
   paths = resolvedPaths
-  errors =
-    if (missingPaths.isEmpty)
-      List()
-    else
-      List(Errors.missingRequiredDirectories(missingPaths, context))
+  errors = missingErrors(missingPaths, context)
 }
 
-local function childPaths(nodes: Mapping<String, Sys.AnyNode>, parentPath: Path): List<Path> =
+// Outside the Result body, where `errors` would mean the property being defined.
+local function missingErrors(missingPaths: List<Path>, context: String?): List<Error> =
+  if (missingPaths.isEmpty) List() else List(errors.missingRequiredDirectories(missingPaths, context))
+
+local function childPaths(nodes: Mapping<String, graphModel.AnyNode>, parentPath: Path): List<Path> =
   new Listing<List<Path>> {
     for (name, node in nodes) {
       let (path = parentPath.add(name))
@@ -60,10 +62,10 @@ local function childPaths(nodes: Mapping<String, Sys.AnyNode>, parentPath: Path)
     }
   }.fold(List(), (acc, paths) -> acc + paths)
 
-local function descendantPaths(node: Sys.AnyNode, path: Path): List<Path> =
-  if (node is Sys.DirNode)
+local function descendantPaths(node: graphModel.AnyNode, path: Path): List<Path> =
+  if (node is graphModel.DirNode)
     childPaths(node._nodes, path)
-  else if (node is Sys.IndexNode)
+  else if (node is graphModel.IndexNode)
     childPaths(node._nodes, path)
     // Collection entry names are dynamic, so their descendants are not static
     // graph paths and are intentionally not traversed here.
@@ -71,7 +73,7 @@ local function descendantPaths(node: Sys.AnyNode, path: Path): List<Path> =
     List()
 
 local function expandedChildPaths(
-  nodes: Mapping<String, Sys.AnyNode>,
+  nodes: Mapping<String, graphModel.AnyNode>,
   parentPath: Path,
   children: DirectoryChildren,
 ): List<Path> =
@@ -83,15 +85,15 @@ local function expandedChildPaths(
   }.fold(List(), (acc, paths) -> acc + paths)
 
 local function expandedDescendantPaths(
-  node: Sys.AnyNode,
+  node: graphModel.AnyNode,
   path: Path,
   children: DirectoryChildren,
 ): List<Path> =
-  if (node is Sys.DirNode)
+  if (node is graphModel.DirNode)
     expandedChildPaths(node._nodes, path, children)
-  else if (node is Sys.IndexNode)
+  else if (node is graphModel.IndexNode)
     expandedChildPaths(node._nodes, path, children)
-  else if (node is Sys.CollectionNode)
+  else if (node is graphModel.CollectionNode)
     children
       .apply(path)
       .fold(List(), (acc, name) ->

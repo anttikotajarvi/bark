@@ -1,0 +1,26 @@
+/// Types for manifest sidecars and the index built from them.
+/// `Manifest.pkl` (the template users amend) and the preprocess and postprocess
+/// steps share these, so they live apart from the logic that builds the index.
+module bark.sys.lib.manifest
+
+typealias ManifestId = String(!isEmpty)
+
+typealias ManifestTargetName = String(
+  !contains("/"),
+  !isEmpty,
+  this != ".",
+  this != ".."
+)
+
+typealias TagValue = String | Number | Boolean
+
+/// Where a valid manifest sits and what it points at.
+class ManifestIndexEntry {
+  manifestPath: String
+  targetPath: String
+  target: String
+  isDir: Boolean
+}
+
+/// Every valid manifest, keyed by id.
+typealias ManifestIndex = Mapping<String, ManifestIndexEntry>

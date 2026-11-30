@@ -1,25 +1,15 @@
-module Manifest
+module bark.Manifest
 
-import "sys/constants.pkl" as Constants
+import "sys/constants.pkl"
+import "sys/lib/manifest.pkl"
 
-typealias ManifestId = String(!isEmpty)
+hidden fixed __bark = constants.MANIFEST_MARKER
 
-typealias ManifestTargetName = String(
-  !contains("/"),
-  !isEmpty,
-  this != ".",
-  this != ".."
-)
-
-typealias TagValue = String | Number | Boolean
-
-hidden fixed __bark = Constants.MANIFEST_MARKER
-
-id: ManifestId
-target: ManifestTargetName
+id: manifest.ManifestId
+target: manifest.ManifestTargetName
 
 description: String? = null
-tags: Mapping<String, TagValue> = new {}
+tags: Mapping<String, manifest.TagValue> = new {}
 meta: Any? = null
 
 isDir: Boolean = false

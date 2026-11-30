@@ -1,18 +1,18 @@
-module bark.render.SchemaImports
+module bark.sys.render.schemaImports
 
-import "../../Context.pkl" as Context
-import "../GraphModel.pkl" as Sys
-import "../constants.pkl" as Constants
-import "../Util.pkl" as Util
-import "Expr.pkl" as Expr
+import "../../Context.pkl"
+import "../graphModel.pkl"
+import "../constants.pkl"
+import "../util.pkl"
+import "syntax.pkl"
 
 /// Returns the import alias that generated type references must also use.
-const function moduleNameFromSchema(schema: Sys.Schema): String =
-  Util.stem(schema.path)
+const function moduleNameFromSchema(schema: graphModel.Schema): String =
+  util.stem(schema.path)
 
-function renderImports(ctx: Context, node: Sys.AnyNode): String =
+function renderImports(ctx: Context, node: graphModel.AnyNode): String =
   collectSchemas(ctx, node).toMap().values.map((schema) ->
-    Expr.importAs(ctx.config.importPathFromOutput(schema.filePath()), moduleNameFromSchema(schema))
+    syntax.importAs(ctx.config.importPathFromOutput(schema.filePath()), moduleNameFromSchema(schema))
   ).join("\n")
 
 // Schema discovery and deduplication are implementation policy for the import
@@ -20,7 +20,7 @@ function renderImports(ctx: Context, node: Sys.AnyNode): String =
 local typealias SchemaID = String
 
 // Identifies a schema by the file it resolves to, read through the context.
-local function schemaId(ctx: Context, schema: Sys.Schema): SchemaID =
+local function schemaId(ctx: Context, schema: graphModel.Schema): SchemaID =
   let (path = schema.filePath())
   let (resource = ctx.readFile.apply(path))
     if (resource == null)
@@ -28,31 +28,31 @@ local function schemaId(ctx: Context, schema: Sys.Schema): SchemaID =
     else
       resource.uri
 
-local function collectSchemaListFromNodes(nodes: Mapping<String, Sys.AnyNode>): List<Sys.Schema> =
-  new Listing<List<Sys.Schema>> {
+local function collectSchemaListFromNodes(nodes: Mapping<String, graphModel.AnyNode>): List<graphModel.Schema> =
+  new Listing<List<graphModel.Schema>> {
     for (_, node in nodes) {
       collectSchemaList(node)
     }
   }.fold(List(), (acc, x) -> acc + x)
 
-local function collectSchemaList(node: Sys.AnyNode): List<Sys.Schema> =
-  if (node is Sys.TableNode)
+local function collectSchemaList(node: graphModel.AnyNode): List<graphModel.Schema> =
+  if (node is graphModel.TableNode)
     List(node._schema)
 
-  else if (node is Sys.CollectionNode)
+  else if (node is graphModel.CollectionNode)
     collectSchemaList(node._entryNode)
 
-  else if (node is Sys.IndexNode)
+  else if (node is graphModel.IndexNode)
     List(node._schema)
     // Projection type renderer intentionally ignores index children.
 
-  else if (node is Sys.DirNode)
+  else if (node is graphModel.DirNode)
     collectSchemaListFromNodes(node._nodes)
 
   else
     throw("Unrecognized node type: '\(node.type)'")
 
-local function dedupeSchemas(ctx: Context, schemas: List<Sys.Schema>): List<Sys.Schema> =
+local function dedupeSchemas(ctx: Context, schemas: List<graphModel.Schema>): List<graphModel.Schema> =
   schemas.fold(List(), (acc, schema) ->
     if (acc.any((x) -> schemaId(ctx, x) == schemaId(ctx, schema)))
       acc
@@ -60,8 +60,8 @@ local function dedupeSchemas(ctx: Context, schemas: List<Sys.Schema>): List<Sys.
       acc + List(schema)
   )
 
-local function collectSchemas(ctx: Context, node: Sys.AnyNode): Mapping<SchemaID, Sys.Schema> =
-  new Mapping<SchemaID, Sys.Schema> {
+local function collectSchemas(ctx: Context, node: graphModel.AnyNode): Mapping<SchemaID, graphModel.Schema> =
+  new Mapping<SchemaID, graphModel.Schema> {
     for (schema in dedupeSchemas(ctx, collectSchemaList(node))) {
       [schemaId(ctx, schema)] = schema
     }

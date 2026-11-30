@@ -1,25 +1,27 @@
-import "sys/Generic.pkl" as G
-import "sys/GraphModel.pkl" as Sys
-import "sys/extensions/Initializers.pkl" as Initializers
+module bark.Meta
 
-typealias Schema = Sys.Schema
-typealias AnyNode = Sys.AnyNode
-typealias Children = Sys.Children
-typealias Graph = Sys.Graph
+import "sys/generic.pkl"
+import "sys/graphModel.pkl"
+import "sys/extensions/initializerModel.pkl"
+
+typealias Schema = graphModel.Schema
+typealias AnyNode = graphModel.AnyNode
+typealias Children = graphModel.Children
+typealias Graph = graphModel.Graph
 
 /// An initializer declaration. Declare one in the registry's `initializers`:
 /// `["name"] = new { target { ... } generate = (ctx) -> ... }`,
 /// optionally with a `prepare` hook that the CLI runs before `generate`.
-typealias Initializer = Initializers.Initializer
-typealias InitializerContext = Initializers.InitializerContext
-typealias Generated = Initializers.Generated
-typealias Hook = Initializers.Hook
-typealias Command = Initializers.Command
-typealias Target = Initializers.Target
+typealias Initializer = initializerModel.Initializer
+typealias InitializerContext = initializerModel.InitializerContext
+typealias Generated = initializerModel.Generated
+typealias Hook = initializerModel.Hook
+typealias Command = initializerModel.Command
+typealias Target = initializerModel.Target
 
-typealias PosixDirName = G.PosixDirName
-typealias PosixFileName = G.PosixFileName
-typealias SchemaPath = G.SchemaPath
+typealias PosixDirName = generic.PosixDirName
+typealias PosixFileName = generic.PosixFileName
+typealias SchemaPath = generic.SchemaPath
 
 /// Reference to a schema module, for use in `Table` and `Index` nodes.
 ///
@@ -29,9 +31,9 @@ typealias SchemaPath = G.SchemaPath
 /// ```
 /// Meta.schema("schemas/Product.pkl")
 /// ```
-function schema(path: G.SchemaPath): Sys.Schema =
+function schema(path: generic.SchemaPath): graphModel.Schema =
   let (p = path)
-    new Sys.Schema {
+    new graphModel.Schema {
       path = p
     }
 
@@ -65,8 +67,8 @@ function schema(path: G.SchemaPath): Sys.Schema =
 ///   "config": { "regions": { "eu": { "code": "EU" } } }
 /// }
 /// ```
-function Dir(nodes: Sys.Children): Sys.DirNode =
-  new Sys.DirNode {
+function Dir(nodes: graphModel.Children): graphModel.DirNode =
+  new graphModel.DirNode {
     _nodes = nodes
   }
 
@@ -92,8 +94,8 @@ function Dir(nodes: Sys.Children): Sys.DirNode =
 ///   }
 /// }
 /// ```
-function Table(entrySchema: Sys.Schema): Sys.TableNode =
-  new Sys.TableNode {
+function Table(entrySchema: graphModel.Schema): graphModel.TableNode =
+  new graphModel.TableNode {
     _schema = entrySchema
   }
 
@@ -130,8 +132,8 @@ function Table(entrySchema: Sys.Schema): Sys.TableNode =
 ///   }
 /// }
 /// ```
-function Collection(entryNode: Sys.AnyNode): Sys.CollectionNode =
-  new Sys.CollectionNode {
+function Collection(entryNode: graphModel.AnyNode): graphModel.CollectionNode =
+  new graphModel.CollectionNode {
     _entryNode = entryNode
   }
 
@@ -167,8 +169,8 @@ function Collection(entryNode: Sys.AnyNode): Sys.CollectionNode =
 ///   "catalog": { "title": "Spring catalog" }
 /// }
 /// ```
-function IndexedDir(indexSchema: Sys.Schema, nodes: Sys.Children): Sys.IndexNode =
-  new Sys.IndexNode {
+function IndexedDir(indexSchema: graphModel.Schema, nodes: graphModel.Children): graphModel.IndexNode =
+  new graphModel.IndexNode {
     _schema = indexSchema
     _nodes = nodes
   }
@@ -191,7 +193,7 @@ function IndexedDir(indexSchema: Sys.Schema, nodes: Sys.Children): Sys.IndexNode
 ///   "settings": { "theme": "dark", "debug": false }
 /// }
 /// ```
-function Index(indexSchema: Sys.Schema): Sys.IndexNode =
-  new Sys.IndexNode {
+function Index(indexSchema: graphModel.Schema): graphModel.IndexNode =
+  new graphModel.IndexNode {
     _schema = indexSchema
   }

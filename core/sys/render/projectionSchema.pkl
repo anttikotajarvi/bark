@@ -1,19 +1,19 @@
-module bark.render.ProjectionSchema
+module bark.sys.render.projectionSchema
 
-import "../../Context.pkl" as Context
-import "../GraphModel.pkl" as Sys
-import "Expr.pkl" as Expr
-import "GraphTypes.pkl" as GraphTypes
-import "SchemaImports.pkl" as SchemaImports
+import "../../Context.pkl"
+import "../graphModel.pkl"
+import "syntax.pkl"
+import "graphTypes.pkl"
+import "schemaImports.pkl"
 
 function render(ctx: Context): String =
   """
   open module ProjectionSchema
   // bark imports
-  \(Expr.importAs(ctx.config.coreImport("sys/Generic.pkl"), "G"))
+  \(syntax.importAs(ctx.config.coreImport("sys/generic.pkl"), "G"))
 
   // User defined schemas
-  \(SchemaImports.renderImports(ctx, ctx.graph))
+  \(schemaImports.renderImports(ctx, ctx.graph))
 
   \(compileTypes(ctx.graph))
   """
@@ -22,8 +22,8 @@ function render(ctx: Context): String =
 // render is the complete schema-generation operation.
 local const ROOT_NAME = "Graph"
 
-local function compileTypes(graph: Sys.AnyNode): String =
-  let(rootNode = GraphTypes.nodeType(graph, List(ROOT_NAME)))
+local function compileTypes(graph: graphModel.AnyNode): String =
+  let(rootNode = graphTypes.nodeType(graph, List(ROOT_NAME)))
   let(rootClass = rootNode.classDecls.filter((c) -> c.name == ROOT_NAME)[0])
     // unroll root class
     """
@@ -31,9 +31,9 @@ local function compileTypes(graph: Sys.AnyNode): String =
       .filter((c) -> c.name != ROOT_NAME) 
       .map((c) ->
         if (c.isOpen)
-          Expr.openClassDecl(c.name, c.contents)
+          syntax.openClassDecl(c.name, c.contents)
         else
-          Expr.classDecl(c.name, c.contents)
+          syntax.classDecl(c.name, c.contents)
       )
       .join("\n"))
 

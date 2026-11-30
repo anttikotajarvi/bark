@@ -1,9 +1,10 @@
-module bark.postprocess.manifestCoherence
+module bark.sys.postprocess.manifestCoherence
 
-import "../Errors.pkl" as Errors
-import "../preprocess/manifestIndexing.pkl" as manifestIndexing
-import "specialValues.pkl" as specialValues
-import "valueWalk.pkl" as valueWalk
+import "../Error.pkl"
+import "../errors.pkl"
+import "../lib/manifest.pkl"
+import "specialValues.pkl"
+import "valueWalk.pkl"
 
 class ManifestRef {
   id: String
@@ -21,16 +22,16 @@ function findManifests(value: Any, path: String): List<ManifestRef> =
 
 function missingManifestRefs(
   projection: Any,
-  manifestIndex: manifestIndexing.ManifestIndex,
+  manifestIndex: manifest.ManifestIndex,
 ): List<ManifestRef> =
   findManifests(projection, "").filter((ref) -> !manifestIndex.containsKey(ref.id))
 
-function check(projection: Any, manifestIndex: manifestIndexing.ManifestIndex): List<Errors.Error> =
+function check(projection: Any, manifestIndex: manifest.ManifestIndex): List<Error> =
   let (missing = missingManifestRefs(projection, manifestIndex))
     if (missing.isEmpty)
       List()
     else
-      List(Errors.projectedManifestIdsMissing(missing))
+      List(errors.projectedManifestIdsMissing(missing))
 
 local function manifestRef(ref: valueWalk.ValueRef): List<ManifestRef> =
   if (specialValues.isManifest(ref.value))

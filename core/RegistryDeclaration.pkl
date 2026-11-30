@@ -1,4 +1,6 @@
-import "Meta.pkl" as Meta
+module bark.RegistryDeclaration
+
+import "Meta.pkl"
 
 graph: Meta.Graph
 

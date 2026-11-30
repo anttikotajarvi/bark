@@ -5,13 +5,13 @@ module bark.Config
 
 import "pkl:reflect"
 // Imports itself so the core root can be derived from this module's own location.
-import "Config.pkl" as Self
-import "sys/Util.pkl" as Util
+import "Config.pkl"
+import "sys/util.pkl"
 
 /// Prefix for core modules in generated source, with trailing separator
 /// (e.g. "@bark/"). Defaults to where the core was loaded from, pinning its version.
 /// An override that does not resolve only fails when a generated file is evaluated.
-coreRoot: String = reflect.Module(Self).uri.replaceLast("Config.pkl", "")
+coreRoot: String = reflect.Module(Config).uri.replaceLast("Config.pkl", "")
 
 /// Directory generated files are assumed to be placed in, relative to the data repo
 /// root. Their imports are written relative to it.
@@ -25,7 +25,7 @@ function coreImport(path: String): String = "\(coreRoot)\(path)"
 
 /// Import path from a file in `assumedOutputDir` to `target`, a path relative to the
 /// data repo root. ".bark/schemas/A.pkl" from ".bark/output" is "../schemas/A.pkl".
-function importPathFromOutput(target: String): String = Util.importPathFrom(outputSegments(), target)
+function importPathFromOutput(target: String): String = util.importPathFrom(outputSegments(), target)
 
 local function outputSegments(): List<String> =
   let (segments = assumedOutputDir.split("/").filter((s) -> !s.isEmpty && s != "."))

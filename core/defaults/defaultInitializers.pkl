@@ -1,18 +1,18 @@
 /// Initializers used per role when none is named. Repos override a role by
 /// amending `defaults` in their context; other roles keep these.
-module bark.defaults.Defaults
+module bark.defaults.defaultInitializers
 
-import "../sys/GraphModel.pkl" as GraphModel
-import "../sys/Util.pkl" as Util
-import "../sys/extensions/Initializers.pkl" as Initializers
+import "../sys/graphModel.pkl"
+import "../sys/util.pkl"
+import "../sys/extensions/initializerModel.pkl"
 
-all: Mapping<GraphModel.PathRole, Initializers.DefaultInitializer> = new {
+all: Mapping<graphModel.PathRole, initializerModel.DefaultInitializer> = new {
   // An empty entry amending the table's schema.
   // Fill in the schema's required properties after generating.
   ["tableEntry"] {
     generate = (ctx) -> new FileOutput {
       text = """
-        amends "\(Util.importPathFrom(ctx.pathInfo.filePath.split("/").dropLast(1), ctx.pathInfo.schema!!.filePath()))"
+        amends "\(util.importPathFrom(ctx.pathInfo.filePath.split("/").dropLast(1), ctx.pathInfo.schema!!.filePath()))"
 
         """
     }
@@ -23,7 +23,7 @@ all: Mapping<GraphModel.PathRole, Initializers.DefaultInitializer> = new {
     generate = (ctx) -> new Mapping {
       ["index.pkl"] = new FileOutput {
         text = """
-          amends "\(Util.importPathFrom(ctx.pathInfo.filePath.split("/"), ctx.pathInfo.schema!!.filePath()))"
+          amends "\(util.importPathFrom(ctx.pathInfo.filePath.split("/"), ctx.pathInfo.schema!!.filePath()))"
 
           """
       }

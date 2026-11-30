@@ -1,12 +1,12 @@
-module bark.project.Projection
+module bark.sys.project.projection
 
-import "../GraphModel.pkl" as Sys
-import "../render/Expr.pkl" as Expr
-import "entryTree.pkl" as entryTree
+import "../graphModel.pkl"
+import "../render/syntax.pkl"
+import "entryTree.pkl"
 
 function render(
   tree: Mapping,
-  graph: Sys.AnyNode
+  graph: graphModel.AnyNode
 ): String =
   """
   extends "\(PROJECTION_SCHEMA_PATH)"
@@ -22,7 +22,7 @@ local class CodeRender {
   expr: String = ""
 }
 
-// Unlike Expr.indent, retain indentation already present in nested renders.
+// Unlike syntax.indent, retain indentation already present in nested renders.
 local function indentBlock(text: String, spaces: Int): String =
   let (prefix = " ".repeat(spaces))
     text
@@ -34,22 +34,22 @@ local function indentBlock(text: String, spaces: Int): String =
       )
       .join("\n")
 
-local function getNode(graph: Sys.AnyNode, path: List<String>): Sys.AnyNode? =
-  Sys.getNode(graph, path)
+local function getNode(graph: graphModel.AnyNode, path: List<String>): graphModel.AnyNode? =
+  graphModel.getNode(graph, path)
 
 local function importEntry(entry: entryTree.Entry): String =
   "import(\"\(entry.importPath)\")"
 
-local function usesElements(graph: Sys.AnyNode, path: List<String>): Boolean =
+local function usesElements(graph: graphModel.AnyNode, path: List<String>): Boolean =
   let (node = getNode(graph, path))
-    node is Sys.TableNode || node is Sys.CollectionNode
+    node is graphModel.TableNode || node is graphModel.CollectionNode
 
-local function isIndex(graph: Sys.AnyNode, path: List<String>): Boolean =
-  getNode(graph, path) is Sys.IndexNode
+local function isIndex(graph: graphModel.AnyNode, path: List<String>): Boolean =
+  getNode(graph, path) is graphModel.IndexNode
 
 local function renderObject(
   tree: Mapping,
-  graph: Sys.AnyNode,
+  graph: graphModel.AnyNode,
   path: List<String>
 ): CodeRender =
   let (constructor = if (usesElements(graph, path)) "Mapping" else "Dynamic")
@@ -68,7 +68,7 @@ local function renderObject(
 
 local function renderValue(
   node: Any,
-  graph: Sys.AnyNode,
+  graph: graphModel.AnyNode,
   path: List<String>
 ): CodeRender =
   if (node is entryTree.Entry)
@@ -89,7 +89,7 @@ local function renderValue(
 local function renderMember(
   name: String,
   node: Any,
-  graph: Sys.AnyNode,
+  graph: graphModel.AnyNode,
   parentPath: List<String>
 ): CodeRender =
   let (path = parentPath.add(name))
@@ -109,10 +109,10 @@ local function renderMember(
         new CodeRender {
           expr =
             if (body == "")
-              "\(Expr.propertyName(name)) {}"
+              "\(syntax.propertyName(name)) {}"
             else
               """
-              \(Expr.propertyName(name)) {
+              \(syntax.propertyName(name)) {
               \(indentBlock(body, 2))
               }
               """.trim()
@@ -120,12 +120,12 @@ local function renderMember(
     else
       let (value = renderValue(node, graph, path).expr)
         new CodeRender {
-          expr = "\(Expr.propertyName(name)) = \(value)"
+          expr = "\(syntax.propertyName(name)) = \(value)"
         }
 
 local function renderMembers(
   tree: Mapping,
-  graph: Sys.AnyNode,
+  graph: graphModel.AnyNode,
   path: List<String>
 ): CodeRender =
   new Listing<CodeRender> {

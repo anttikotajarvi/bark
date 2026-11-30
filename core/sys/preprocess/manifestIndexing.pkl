@@ -1,25 +1,21 @@
-import "../constants.pkl" as Constants
-import "../Errors.pkl" as Errors
-import "../pathScope.pkl" as PathScope
+module bark.sys.preprocess.manifestIndexing
 
-class ManifestIndexEntry {
-  manifestPath: String
-  targetPath: String
-  target: String
-  isDir: Boolean
-}
+import "../constants.pkl"
+import "../Error.pkl"
+import "../errors.pkl"
+import "../pathScope.pkl"
+import "../lib/manifest.pkl"
 
-typealias ManifestIndex = Mapping<String, ManifestIndexEntry>
 typealias TargetExists = (String) -> Boolean
 
 class BuildResult {
-  index: ManifestIndex
-  errors: List<Errors.Error>
+  index: manifest.ManifestIndex
+  errors: List<Error>
 }
 
 /// Derives the target name dictated by a manifest sidecar's filename.
 const function expectedTargetName(localPath: String): String =
-  localPath.split("/").last.replaceLast(Constants.MANIFEST_SUFFIX, "")
+  localPath.split("/").last.replaceLast(constants.MANIFEST_SUFFIX, "")
 
 function build(
   imports: Mapping<String, Any>,
@@ -31,13 +27,12 @@ function build(
       // A duplicate id has no unambiguous index entry. Excluding every record
       // with that id also prevents Mapping construction from failing naturally.
       index = recordsToIndex(records.filter((rec) -> !dupes.contains(rec.manifest.id)))
-      errors =
-        recordErrors(targetExists, records)
-          + if (dupes.isEmpty)
-            List()
-          else
-            List(Errors.duplicateManifestIds(dupes))
+      errors = recordErrors(targetExists, records) + duplicateErrors(dupes)
     }
+
+// Outside the BuildResult body, where `errors` would mean the property being defined.
+local function duplicateErrors(dupes: List<String>): List<Error> =
+  if (dupes.isEmpty) List() else List(errors.duplicateManifestIds(dupes))
 
 // Transient records and validation stages are owned by build. They must not be
 // exposed as independently overridable ways to construct an unchecked index.
@@ -57,8 +52,8 @@ local function targetPath(localPath: String, target: String): String =
 local function buildRecords(imports: Mapping<String, Any>): List<ManifestRecord> =
   // Only manifest sidecars matter; values of other imports stay unevaluated.
   imports.keys
-    .filter((path) -> path.endsWith(Constants.MANIFEST_SUFFIX))
-    .filter((path) -> PathScope.keepUserLocalPath(path))
+    .filter((path) -> path.endsWith(constants.MANIFEST_SUFFIX))
+    .filter((path) -> pathScope.keepUserLocalPath(path))
     .toList()
     .map((path) ->
       let (expected = expectedTargetName(path))
@@ -70,23 +65,23 @@ local function buildRecords(imports: Mapping<String, Any>): List<ManifestRecord>
         }
     )
 
-local function sidecarErrors(rec: ManifestRecord): List<Errors.Error> =
+local function sidecarErrors(rec: ManifestRecord): List<Error> =
   if (rec.manifest.target == rec.expectedTarget)
     List()
   else
     List(
-      Errors.manifestSidecarMismatch(
+      errors.manifestSidecarMismatch(
         rec.localPath,
         rec.expectedTarget,
         rec.manifest.target,
       ),
     )
 
-local function targetErrors(targetExists: TargetExists, rec: ManifestRecord): List<Errors.Error> =
+local function targetErrors(targetExists: TargetExists, rec: ManifestRecord): List<Error> =
   if (targetExists.apply(rec.targetPath))
     List()
   else
-    List(Errors.manifestTargetMissing(rec.localPath, rec.targetPath))
+    List(errors.manifestTargetMissing(rec.localPath, rec.targetPath))
 
 local function duplicateIds(records: List<ManifestRecord>): List<String> =
   records
@@ -97,17 +92,17 @@ local function duplicateIds(records: List<ManifestRecord>): List<String> =
 local function recordErrors(
   targetExists: TargetExists,
   records: List<ManifestRecord>,
-): List<Errors.Error> =
+): List<Error> =
   records
     .map((rec) -> sidecarErrors(rec) + targetErrors(targetExists, rec))
     .fold(List(), (errors, recErrors) -> errors + recErrors)
 
-local function recordsToIndex(records: List<ManifestRecord>): ManifestIndex = new Mapping<
+local function recordsToIndex(records: List<ManifestRecord>): manifest.ManifestIndex = new Mapping<
   String,
-  ManifestIndexEntry,
+  manifest.ManifestIndexEntry,
 > {
   for (rec in records) {
-    [rec.manifest.id] = new ManifestIndexEntry {
+    [rec.manifest.id] = new manifest.ManifestIndexEntry {
       manifestPath = rec.localPath
       targetPath = rec.targetPath
       target = rec.manifest.target
