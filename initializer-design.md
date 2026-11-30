@@ -6,7 +6,7 @@ Each shape proposed so far fixed the last objection and created a new one: reser
 
 ## 1. Scenarios
 
-These are the acceptance tests, using the example repo (`example/.bark/registry.pkl`). Priority: **must**, **nice**, or **out**. A priority marked *(assumed)* is waiting on an answer in section 7.
+These are the acceptance tests, using the example repo (`example/.bark/context.pkl`). Priority: **must**, **nice**, or **out**. A priority marked *(assumed)* is waiting on an answer in section 7.
 
 | ID | Invocation and state | Expected | Priority |
 |---|---|---|---|

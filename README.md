@@ -18,7 +18,7 @@ The core is a Pkl package, and its source lives here as a local project dependen
 
 ## Current pipeline
 
-1. Read the graph from `.bark/registry.pkl`, through the context.
+1. Read the graph from `.bark/context.pkl`.
 2. Render `ProjectionSchema.pkl` from the graph.
 3. Collect static graph paths and expand observed collection children.
 4. Check which required directories are missing and record those findings in projection metadata.
@@ -47,7 +47,7 @@ The wrapper runs the four stubs in `.bark/scripts/` in order (`render-schema`, `
 Each case under `tests/<case>/` is its own bark project:
 
 ```text
-tests/<case>/repo/      the case's registry, schemas and data files
+tests/<case>/repo/      the case's context, schemas and data files
 tests/<case>/test.pkl   pkl:test assertions, outside repo/ so the import glob never sees it
 tests/_template/PklProject   dependency on the local core, used instead of the default PklProject
 ```
@@ -58,18 +58,17 @@ The runner builds `tests/.work/<case>/repo` (gitignored) from `core/template`, t
 
 ```text
 PklProject                 depends on bark, sets the module path to "."
-.bark/context.pkl          glob, graph, readFile and config for this repo
-.bark/registry.pkl         the graph
+.bark/context.pkl          the only required file: graph, initializers, glob, readFile, config
 .bark/schemas/             schemas the graph refers to (paths are relative to .bark/)
 .bark/scripts/*.pkl        entry stubs: preprocess, render-schema, project, postprocess
 .bark/output/              generated artifacts (gitignored)
 ```
 
-`registry.pkl` sits at the root of `.bark/`; schema paths in the graph are relative to it. `.bark/` is bark-managed content inside the data repo root and is never projected.
+`.bark/context.pkl` defines everything bark needs, in place or by importing other files. Schema paths in the graph are relative to `.bark/`, whichever file declares the graph. To keep the graph in its own file, amend the optional `@bark/Graph.pkl` in `.bark/graph.pkl` (it types `graph` as `Meta.Graph`) and set `graph = import("graph.pkl").graph` in the context. `.bark/` is bark-managed content inside the data repo root and is never projected.
 
 ## Context and config
 
-`Context` is what the entry points need from a data repo: `graph`, `imports`, `readFile` and a nested `config`. Any module that amends `Context` can be passed to an entry point; `.bark/context.pkl` is just the usual place to define one.
+`Context` is everything bark needs from a data repo: `graph`, `initializers`, `imports`, `readFile` and a nested `config`. `.bark/context.pkl` amends it, and is the module the core's functions are evaluated against.
 
 - `imports` holds the Pkl files bark may see, with keys relative to the data repo root. The glob lives in `.bark/context.pkl` because globs and `read` resolve relative to the file that contains them. Build it with `rooted(import*("../**.pkl"), "../")`, which strips the glob's prefix; `without(imports, dirs)` drops directories. Values stay lazy.
 - `readFile` reads a path relative to the data repo root and returns null if it does not exist.

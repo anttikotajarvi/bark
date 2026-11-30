@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs each test case in tests/<case>/ as its own bark project.
 #
-# A case provides repo/ (its data repo files and .bark/registry.pkl, schemas) and
+# A case provides repo/ (its data repo files, .bark/context.pkl and schemas) and
 # test.pkl (pkl:test assertions). The runner builds tests/.work/<case>/repo from the
 # core's default layout (core/template), tests/_template/PklProject (which depends on
 # the local core instead of the published package) and the case's repo/, runs the

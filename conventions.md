@@ -2,7 +2,7 @@
 
 Every Pkl module in core is exactly one of three kinds.
 
-**Template**: a module that is meant to be amended, where the amending file's layout *is* the value (Context, Config, RegistryDeclaration, Manifest, PreprocessData).
+**Template**: a module that is meant to be amended, where the amending file's layout *is* the value (Context, Config, Graph (optional), Manifest, PreprocessData).
 - It declares properties, plus functions over them that the amender uses (`Context.rooted`, `Config.coreImport`).
 - It declares no class or typealias. The types it needs come from a library.
 - Use one when a whole file is the value a user (or a generator) writes. Large state such as Config fits here; otherwise prefer a class.

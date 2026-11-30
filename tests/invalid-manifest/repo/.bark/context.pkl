@@ -1,0 +1,22 @@
+amends "@bark/Context.pkl"
+
+import "@bark/Meta.pkl" as Meta
+
+// Every Pkl file in the data repo. Narrow this glob to scope what bark can see.
+imports = rooted(import*("../**.pkl"), "../")
+
+readFile = (path) -> read?("../\(path)")
+
+config {
+  // How generated files refer to the core: through this project's `bark` dependency.
+  coreRoot = "@bark/"
+}
+
+local schemas = new {
+  lot = Meta.schema("schemas/Lot.pkl")
+}
+
+graph =
+  Meta.Dir(new Meta.Children {
+    ["lots"] = Meta.Collection(Meta.Index(schemas.lot))
+  })

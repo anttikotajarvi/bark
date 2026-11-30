@@ -41,8 +41,7 @@ All behaviour stays in Pkl. The CLI handles the process, I/O, prompts, hooks and
 
 ```text
 PklProject                 depends on bark-core, pins its version
-.bark/context.pkl          the single entry point the CLI evaluates against
-.bark/registry.pkl         the graph
+.bark/context.pkl          the only required file; the CLI evaluates against it
 .bark/schemas/             schemas the graph refers to
 .bark/output/              files the CLI writes for inspection and the LSP (gitignored)
 ```
@@ -88,7 +87,7 @@ Properties:
 - One evaluation instead of `prepare` then `generate`. The `--input` flag and the JSON handoff go away. `--input` is also capped at about 32K characters by the Windows command line.
 - Hooks run only if a generator reaches the read, because Pkl is lazy. That gives scenario S5 without extra rules.
 - A declined approval answers the read with an error. Evaluation fails and nothing is written (S10).
-- Hooks are declared as data in the registry, for example `hooks { ["fetch-product"] { command = ...; fingerprintDeps = ... } }`. The URI only selects a declared hook by name, so Pkl code can never make the CLI run an arbitrary command.
+- Hooks are declared as data on `Context`, next to `initializers`, for example `hooks { ["fetch-product"] { command = ...; fingerprintDeps = ... } }`. The URI only selects a declared hook by name, so Pkl code can never make the CLI run an arbitrary command.
 - For S13 (listing without running user code), an initializer declares the hooks it uses as plain data, e.g. `uses = List("fetch-product")`.
 - Hook arguments go in the URI (`bark-hook:fetch-product?path=products/P1`). That requires the hook command to be data, not a function of the context as it is today.
 - The evaluator must not have a short `timeoutSeconds`, since Pkl waits while the CLI prompts and runs the hook.
