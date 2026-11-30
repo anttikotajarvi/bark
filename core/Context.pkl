@@ -1,6 +1,6 @@
-/// What the entry points need from a data repo: its graph, the files bark can see,
-/// a way to read them, and configuration. Any module that amends this can be passed
-/// to an entry point; `.bark/context.pkl` is just the usual place to define one.
+/// Everything bark needs from a data repo: its graph, initializers, the files bark can
+/// see, a way to read them, and configuration. `.bark/context.pkl` amends this and is
+/// the only file a data repo must provide; anything else it needs, it imports.
 module bark.Context
 
 import "Config.pkl"
@@ -9,10 +9,11 @@ import "defaults/defaultInitializers.pkl"
 import "sys/graphModel.pkl"
 import "sys/extensions/initializerModel.pkl"
 
-/// The registry graph describing the data repo layout.
+/// The graph describing the data repo layout.
 graph: Meta.Graph
 
-/// Initializers declared by the registry.
+/// Initializers available, keyed by name.
+/// An initializer applies to every path whose role and schema match its `target`.
 initializers: Mapping<String, Meta.Initializer> = new {}
 
 /// Initializers used per role when none is named. Override a role with

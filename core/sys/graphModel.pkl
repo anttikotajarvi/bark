@@ -4,7 +4,7 @@ import "generic.pkl"
 import "constants.pkl"
 
 class Schema {
-  /// Relative to the .bark directory, where registry.pkl lives.
+  /// Relative to the .bark directory.
   path: generic.SchemaPath
 
   /// Path relative to the data repo root.

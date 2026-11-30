@@ -1,6 +1,6 @@
 /// Initializers: what generates the files for a path in the data repo.
 ///
-/// Named initializers (`Initializer`) are declared in the registry and apply to
+/// Named initializers (`Initializer`) are declared in the context and apply to
 /// paths matching their `target`. Defaults (`DefaultInitializer`) are keyed by role
 /// in the context and are used when no initializer is named.
 module bark.sys.extensions.initializerModel
@@ -70,7 +70,7 @@ class Target {
   schema: graphModel.Schema
 }
 
-/// An initializer declared by name in the registry, for paths matching `target`.
+/// An initializer declared by name in the context, for paths matching `target`.
 class Initializer extends InitializerBase {
   target: Target
 }

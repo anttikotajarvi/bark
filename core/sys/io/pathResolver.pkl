@@ -78,7 +78,7 @@ class LoosePathInfo extends PathInfo {
   ownerType: graphModel.NodeType?
 }
 
-/// Resolve a logical path (e.g. "lots/L1") against the registry graph.
+/// Resolve a logical path (e.g. "lots/L1") against the graph.
 /// The path does not need to exist on disk.
 function resolvePath(graph: graphModel.AnyNode, declared: Mapping<String, initializerModel.Initializer>, path_: String): PathInfo =
   let (segments = pathSegments(path_))

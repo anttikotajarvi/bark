@@ -1,0 +1,9 @@
+/// Optional. A template for keeping the graph in its own file, typed as `Meta.Graph`.
+/// `.bark/context.pkl` is the only required file and declares `graph` itself; a file
+/// amending this is just one way to split the graph out:
+/// `graph = import("graph.pkl").graph`.
+module bark.Graph
+
+import "Meta.pkl"
+
+graph: Meta.Graph

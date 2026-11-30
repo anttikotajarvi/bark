@@ -1,9 +1,0 @@
-module bark.RegistryDeclaration
-
-import "Meta.pkl"
-
-graph: Meta.Graph
-
-/// Initializers available, keyed by name.
-/// An initializer applies to every path whose role and schema match its `target`.
-initializers: Mapping<String, Meta.Initializer> = new {}

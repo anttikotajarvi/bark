@@ -9,7 +9,7 @@ typealias AnyNode = graphModel.AnyNode
 typealias Children = graphModel.Children
 typealias Graph = graphModel.Graph
 
-/// An initializer declaration. Declare one in the registry's `initializers`:
+/// An initializer declaration. Declare one in the context's `initializers`:
 /// `["name"] = new { target { ... } generate = (ctx) -> ... }`,
 /// optionally with a `prepare` hook that the CLI runs before `generate`.
 typealias Initializer = initializerModel.Initializer
@@ -25,7 +25,7 @@ typealias SchemaPath = generic.SchemaPath
 
 /// Reference to a schema module, for use in `Table` and `Index` nodes.
 ///
-/// The path is relative to the `.bark` directory, where `registry.pkl` lives.
+/// The path is relative to the `.bark` directory.
 ///
 /// Example:
 /// ```
