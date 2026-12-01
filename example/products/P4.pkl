@@ -1,1 +1,5 @@
 amends "../.bark/schemas/Product.pkl"
+
+id = "FOURTH-PRODUCT"
+description = ""
+stock_qty = 0

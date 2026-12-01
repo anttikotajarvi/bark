@@ -1,1 +1,1 @@
-amends "modulepath:/.bark/schemas/Company.pkl"
+amends "../.bark/schemas/Company.pkl"

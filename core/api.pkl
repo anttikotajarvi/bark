@@ -102,7 +102,23 @@ function Postprocess(metadata: PreprocessResult, projection: Any): PostprocessRe
     else List()
 
   /* ----------------------------------------------------- */
-
   errors = preprocessErrors + manifestErrors
 }
+
+// ========================================================
+// Compilation
+// ========================================================
+/// The compiled output: `metadata`, the evaluated `projection` and the `result` of
+/// `Postprocess`, rendered as Pcf. Rendering forces every value in the projection,
+/// so call it only after `Postprocess` reported no errors.
+function Compile(metadata: PreprocessResult, projection: Any, result: PostprocessResult): String =
+  // Rebound because `metadata = metadata` inside the object would refer to itself.
+  let (meta = metadata)
+    let (proj = projection)
+      let (res = result)
+        new PcfRenderer {}.renderDocument(new Dynamic {
+          metadata = meta
+          projection = proj
+          result = res
+        })
 
