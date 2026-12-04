@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -76,12 +77,57 @@ func main() {
 	if len(os.Args) > 1 {
 		contextPath = os.Args[1]
 	}
-	if err := fullProject(context.Background(), contextPath); err != nil {
+	if err := manifestIndex(context.Background(), contextPath); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
 }
 
+type manifestJSON struct {
+	ID          string         `json:"id"`
+	Target      string         `json:"target"`
+	IsDir       bool           `json:"isDir"`
+	Description *string        `json:"description"`
+	Tags        map[string]any `json:"tags"`
+}
+
+func manifestIndex(ctx context.Context, contextPath string) error {
+	s, err := open(ctx, contextPath)
+	if err != nil {
+		return err
+	}
+	defer s.Close()
+
+	base := s.module("base.pkl", `
+	import "../context.pkl" as userCtx
+	import "pkl:json"
+
+	import "@bark/Manifest.pkl"
+
+	manifests: Mapping<String, Manifest> = new Mapping {
+		for (path in userCtx.imports.keys) {
+			when (path.endsWith(".manifest.pkl")) {
+				[path] = userCtx.imports[path]
+			}
+		}
+	}
+
+	manifestsJson = new JsonRenderer {}.renderValue(manifests)
+
+	`)
+
+	var manifests map[string]manifestJSON
+	var js string
+	if err := s.eval(ctx, base, "manifestsJson", &js); err != nil {
+		return err
+	}
+	if err := json.Unmarshal([]byte(js), &manifests); err != nil {
+		return err
+	}
+	fmt.Println(js)
+	return nil
+
+}
 func fullProject(ctx context.Context, contextPath string) error {
 	s, err := open(ctx, contextPath)
 	if err != nil {

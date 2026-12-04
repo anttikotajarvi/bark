@@ -9,8 +9,6 @@ import "@bark/Meta.pkl" as Meta
 // Narrow this glob to scope what bark can see.
 imports = rooted(import*("../[!.]*/**.pkl"), "../")
 
-readFile = (path) -> read?("../\(path)")
-
 config {
   // How generated files refer to the core: through this project's `bark` dependency.
   coreRoot = "@bark/"
@@ -45,32 +43,3 @@ graph =
           })
       })
   })
-
-initializers {
-  ["init-product"] = new {
-    target {
-      role = "tableEntry"
-      schema = schemas.product
-    }
-    prepare {
-      command = (ctx) -> new Meta.Command { args = List("echo", "init product") }
-    }
-    generate = (_) -> new FileOutput { text = "" }
-  }
-  ["gen-product"] = new {
-    target {
-      role = "tableEntry"
-      schema = schemas.product
-    }
-    generate = (ctx) -> new FileOutput {
-      text = """
-        amends "schema.pkl"
-
-        id = "NEW-PRODUCT"
-        description = ""
-        stock_qty = 0
-        \(ctx)
-        """
-    }
-  }
-}
