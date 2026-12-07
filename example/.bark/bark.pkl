@@ -9,9 +9,8 @@ import "schemas/Log.pkl"
 import "schemas/Lot.pkl"
 import "schemas/Product.pkl"
 
-// Every Pkl file in the data repo outside dot-directories (so not .bark/).
-// Narrow this glob to scope what bark can see.
-imports = rooted(import*("../[!.]*/**.pkl"), "../")
+// Every Pkl file in the data repo except bark's own.
+imports = without(import*("../**.pkl"), List(".bark"))
 
 config {
   // How generated files refer to the core: through this project's `bark` dependency.
