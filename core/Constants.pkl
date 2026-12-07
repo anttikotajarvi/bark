@@ -1,0 +1,11 @@
+/// Names that define a bark repo's layout. Defaults are the bark standard.
+module bark.Constants
+
+/// Stands in for its directory; `Meta.Index` and `Meta.IndexedDir` refer to it.
+indexFilename: String(endsWith(".pkl")) = "index.pkl"
+
+/// Marks a manifest sidecar: `receipt.pdf.manifest.pkl` describes `receipt.pdf`.
+manifestSuffix: String(endsWith(".pkl") && length > ".pkl".length) = ".manifest.pkl"
+
+/// Where the CLI places its generated modules, repo-relative. Must not exist on disk.
+virtualDir: String(!startsWith("/") && !split("/").contains("..")) = ".bark/__virtual"

@@ -20,41 +20,30 @@ import (
 	gm "github.com/anttikotajarvi/bark/cmd/scratch/graphmodel"
 )
 
-// Paths relative to the data repo root, slash-separated as fs.FS wants them.
-const (
-	barkDir = ".bark" // holds the barkfile, bark.pkl
-	// virtualDir holds the CLI's in-memory modules and is never on disk.
-	// Generated imports are relative to it, so they also work from a sibling
-	// such as .bark/output.
-	virtualDir = barkDir + "/__virtual"
-)
-
 // session is one bark run against one data repo.
 type session struct {
-	ev   pkl.Evaluator
-	root *os.Root // the data repo root
+	ev       pkl.Evaluator
+	root     *os.Root // the data repo root
+	barkfile *pkl.ModuleSource
+	// virtualDir holds generated modules, repo-relative. Set from the barkfile.
+	virtualDir string
 }
 
 // open starts pkl server with the data repo's PklProject, so `@bark/` resolves.
-func open(ctx context.Context, barkfilePath string) (*session, error) {
-	barkfilePath, err := filepath.Abs(barkfilePath)
+func open(ctx context.Context, barkfile string) (*session, error) {
+	barkfile, err := filepath.Abs(barkfile)
 	if err != nil {
 		return nil, err
 	}
-	if filepath.Base(filepath.Dir(barkfilePath)) != barkDir {
-		return nil, fmt.Errorf("%s: the barkfile must be in a %s directory", barkfilePath, barkDir)
+	if !strings.HasSuffix(filepath.ToSlash(barkfile), "/"+barkfilePath) {
+		return nil, fmt.Errorf("%s: the barkfile must be <data repo>/%s", barkfile, barkfilePath)
 	}
-	root, err := os.OpenRoot(filepath.Dir(filepath.Dir(barkfilePath)))
+	root, err := os.OpenRoot(filepath.Dir(filepath.Dir(barkfile)))
 	if err != nil {
 		return nil, err
 	}
 
-	s := &session{root: root}
-	// A real file there could answer an import meant for a virtual module.
-	if _, err := fs.Stat(root.FS(), virtualDir); !errors.Is(err, fs.ErrNotExist) {
-		root.Close()
-		return nil, fmt.Errorf("%s must not exist: bark uses it for in-memory modules", virtualDir)
-	}
+	s := &session{root: root, barkfile: pkl.FileSource(barkfile)}
 	s.ev, err = pkl.NewProjectEvaluator(
 		ctx,
 		&url.URL{
@@ -81,12 +70,22 @@ func (s *session) Close() error {
 	return s.ev.Close()
 }
 
+// setVirtualDir sets where generated modules go. A real file there could
+// answer an import meant for a generated module.
+func (s *session) setVirtualDir(dir string) error {
+	if _, err := fs.Stat(s.FS(), dir); !errors.Is(err, fs.ErrNotExist) {
+		return fmt.Errorf("%s must not exist: bark uses it for in-memory modules", dir)
+	}
+	s.virtualDir = dir
+	return nil
+}
+
 // module is an in-memory module at virtualDir/name. Its URI is absolute, since
 // Pkl resolves imports from it. Its Contents count only the first time the
 // evaluator sees that URI.
 func (s *session) module(name, contents string) *pkl.ModuleSource {
 	return &pkl.ModuleSource{
-		Uri:      &url.URL{Scheme: "file", Path: path.Join(s.root.Name(), virtualDir, name)},
+		Uri:      &url.URL{Scheme: "file", Path: path.Join(s.root.Name(), s.virtualDir, name)},
 		Contents: contents,
 	}
 }
@@ -109,12 +108,12 @@ func (s *session) load(ctx context.Context, name, contents string) error {
 }
 
 func main() {
-	barkfilePath := "example/.bark/bark.pkl"
+	barkfile := "example/" + barkfilePath
 	if len(os.Args) > 1 {
-		barkfilePath = os.Args[1]
+		barkfile = os.Args[1]
 	}
 	ctx := context.Background()
-	s, err := open(ctx, barkfilePath)
+	s, err := open(ctx, barkfile)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
@@ -154,7 +153,7 @@ func FullProject(ctx context.Context, s *session) (Output, error) {
 		var errs []BarkError // reused per step; append copies them into meta.Errors
 
 		// Build manifest index
-		meta.ManifestIndex, errs, err = manifestIndex(ctx, s)
+		meta.ManifestIndex, errs, err = manifestIndex(ctx, s, bf.Constants.ManifestSuffix)
 		if err != nil {
 			return Output{}, &stageError{"manifests", err}
 		}
@@ -170,7 +169,7 @@ func FullProject(ctx context.Context, s *session) (Output, error) {
 
 		// Build dir tree struct
 		var clashes []string
-		tree, clashes = gen.BuildTree(projectedFiles(bf), dirs, s.importPath)
+		tree, clashes = gen.BuildTree(bf.Files, dirs, bf.Constants.IndexFilename, s.importPath)
 		if len(clashes) > 0 {
 			meta.Errors = append(meta.Errors, NameClash(NameClashCtx{Paths: clashes}))
 		}
@@ -185,7 +184,13 @@ func FullProject(ctx context.Context, s *session) (Output, error) {
 		if err != nil {
 			return Output{}, err
 		}
-		outputMod = s.module("output.pkl", gen.RenderOutput(bf.Graph, tree, bf.CoreRoot, string(metaJSON), s.schemaImportPath))
+		outputMod = s.module("output.pkl", gen.RenderOutput(gen.OutputParams{
+			Graph:          bf.Graph,
+			Tree:           tree,
+			CoreRoot:       bf.Config.CoreRoot,
+			BarkfileImport: s.importPath(barkfilePath),
+			MetadataJSON:   string(metaJSON),
+		}, s.schemaImportPath))
 
 		// Fails only if the generated Pkl is invalid or an import doesn't resolve.
 		var discard any
@@ -233,23 +238,9 @@ func FullProject(ctx context.Context, s *session) (Output, error) {
 	return out, nil
 }
 
-// projectedFiles is every import except those under .bark and those named in
-// config.omittedFilenames.
-func projectedFiles(bf barkfile) []string {
-	var files []string
-	for _, p := range bf.Imports {
-		segs := strings.Split(p, "/")
-		if slices.Contains(segs, barkDir) || slices.Contains(bf.OmittedFilenames, segs[len(segs)-1]) {
-			continue
-		}
-		files = append(files, p)
-	}
-	return files
-}
-
 // importPath is how a module in virtualDir imports p, a repo-relative path.
 func (s *session) importPath(p string) string {
-	rel, err := filepath.Rel(virtualDir, p)
+	rel, err := filepath.Rel(s.virtualDir, p)
 	if err != nil {
 		panic(err) // both are relative, so Rel can't fail
 	}
@@ -273,25 +264,24 @@ type Manifest struct {
 	Tags        map[string]any `json:"tags"`
 }
 
-func manifestIndex(ctx context.Context, s *session) (ManifestIndex, []BarkError, error) {
+func manifestIndex(ctx context.Context, s *session, suffix string) (ManifestIndex, []BarkError, error) {
 
-	base := s.module("base.pkl", `
-	import "../bark.pkl" as barkfile
-	import "pkl:json"
+	base := s.module("manifest.pkl", fmt.Sprintf(`
+	import %q as barkfile
 
 	import "@bark/Manifest.pkl"
 
 	manifests: Mapping<String, Manifest> = new Mapping {
-		for (path in barkfile.imports.keys) {
-			when (path.endsWith(".manifest.pkl")) {
-				[path] = barkfile.imports[path]
+		for (path in barkfile.files.keys) {
+			when (path.endsWith(barkfile.constants.manifestSuffix)) {
+				[path] = barkfile.files[path]
 			}
 		}
 	}
 
 	manifestsJson = new JsonRenderer {}.renderValue(manifests)
 
-	`)
+	`, s.importPath(barkfilePath)))
 
 	var manifests map[string]Manifest
 	var js string
@@ -309,7 +299,7 @@ func manifestIndex(ctx context.Context, s *session) (ManifestIndex, []BarkError,
 	var errs []BarkError
 	checkManifest := func(path string, manifest Manifest) error {
 		//filename := filepath.Base(path)
-		expectedTargetPath := strings.TrimSuffix(path, ".manifest.pkl")
+		expectedTargetPath := strings.TrimSuffix(path, suffix)
 		expectedTarget := filepath.Base(expectedTargetPath)
 		// The target's kind comes from disk; a missing target is reported
 		// and indexed as not a directory.
@@ -368,32 +358,59 @@ func manifestIndex(ctx context.Context, s *session) (ManifestIndex, []BarkError,
 
 // barkfile is what the CLI reads from .bark/bark.pkl.
 type barkfile struct {
-	Graph            gm.Node
-	CoreRoot         string
-	Imports          []string // repo-relative keys of barkfile.imports
-	OmittedFilenames []string
+	Graph     gm.Node
+	Files     []string // repo-relative
+	Config    config
+	Constants constants
 }
 
+type config struct {
+	CoreRoot string
+}
+
+type constants struct {
+	IndexFilename  string
+	ManifestSuffix string
+	VirtualDir     string
+}
+
+// loadBarkfile reads the barkfile with expressions evaluated in it.
 func loadBarkfile(ctx context.Context, s *session) (barkfile, error) {
-	mod := s.module("barkfile.pkl", `
-	import "../bark.pkl" as barkfile
-	graph = barkfile.graph
-	coreRoot = barkfile.config.coreRoot
-	imports = barkfile.imports.keys.toList()
-	omittedFilenames = barkfile.config.omittedFilenames
-`)
+	if err := checkBarkfile(ctx, s); err != nil {
+		return barkfile{}, err
+	}
 	var bf barkfile
 	for expr, out := range map[string]any{
-		"graph":            &bf.Graph,
-		"coreRoot":         &bf.CoreRoot,
-		"imports":          &bf.Imports,
-		"omittedFilenames": &bf.OmittedFilenames,
+		"graph":                    &bf.Graph,
+		"files.keys.toList()":      &bf.Files,
+		"config.coreRoot":          &bf.Config.CoreRoot,
+		"constants.indexFilename":  &bf.Constants.IndexFilename,
+		"constants.manifestSuffix": &bf.Constants.ManifestSuffix,
+		"constants.virtualDir":     &bf.Constants.VirtualDir,
 	} {
-		if err := s.eval(ctx, mod, expr, out); err != nil {
+		if err := s.eval(ctx, s.barkfile, expr, out); err != nil {
 			return barkfile{}, err
 		}
 	}
-	return bf, nil
+	return bf, s.setVirtualDir(bf.Constants.VirtualDir)
+}
+
+// checkBarkfile checks the marker and API version before anything else is read.
+func checkBarkfile(ctx context.Context, s *session) error {
+	var marker, version any
+	if err := s.eval(ctx, s.barkfile, `module.getPropertyOrNull("__bark")`, &marker); err != nil {
+		return err
+	}
+	if marker != barkfileMarker {
+		return fmt.Errorf("%s is not a barkfile: it must amend @bark/Barkfile.pkl", barkfilePath)
+	}
+	if err := s.eval(ctx, s.barkfile, `module.getPropertyOrNull("__apiVersion")`, &version); err != nil {
+		return err
+	}
+	if v, ok := version.(int); !ok || v != apiVersion {
+		return fmt.Errorf("%s uses bark core API version %v, but this CLI supports version %d", barkfilePath, version, apiVersion)
+	}
+	return nil
 }
 
 // checkDirectories walks graph against fsys, the data repo root. It returns the
@@ -447,7 +464,7 @@ func checkDirectories(fsys fs.FS, graph gm.Node) ([]string, []BarkError, error) 
 				return err
 			}
 			for _, e := range entries {
-				if !e.IsDir() || e.Name() == barkDir {
+				if !e.IsDir() {
 					continue
 				}
 				if err := walk(n.Entry, append(segs, e.Name())); err != nil {

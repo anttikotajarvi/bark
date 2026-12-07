@@ -1,3 +1,4 @@
 module bark.sys.constants
 
 const MANIFEST_MARKER = "manifest"
+const BARKFILE_MARKER = "barkfile"

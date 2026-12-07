@@ -16,7 +16,7 @@ func TestBuildTreeIndexCut(t *testing.T) {
 	dirs := []string{"big", "big/sub", "products", "empty"}
 
 	var called []string
-	tree, clashes := BuildTree(files, dirs, func(p string) string {
+	tree, clashes := BuildTree(files, dirs, "index.pkl", func(p string) string {
 		called = append(called, p)
 		return p
 	})
@@ -38,7 +38,7 @@ func TestBuildTreeIndexCut(t *testing.T) {
 
 func TestBuildTreeRootIndex(t *testing.T) {
 	var called []string
-	tree, _ := BuildTree([]string{"a/b.pkl", "index.pkl", "c.pkl"}, []string{"a"}, func(p string) string {
+	tree, _ := BuildTree([]string{"a/b.pkl", "index.pkl", "c.pkl"}, []string{"a"}, "index.pkl", func(p string) string {
 		called = append(called, p)
 		return p
 	})

@@ -15,7 +15,24 @@ const (
 	ResultProperty     = "result"
 )
 
-const rootName = "Graph"
+// Core module paths are relative to the core root.
+const (
+	rootName = "Graph" // class of the projection
+
+	genericModule     = "sys/generic.pkl"
+	genericAlias      = "G"
+	postprocessModule = "sys/postprocess.pkl"
+	postprocessAlias  = "bark_postprocess"
+	barkfileAlias     = "bark_barkfile"
+)
+
+type OutputParams struct {
+	Graph          gm.Node
+	Tree           *Dir
+	CoreRoot       string // e.g. "@bark/"
+	BarkfileImport string // the checks come from it
+	MetadataJSON   string
+}
 
 // RenderOutput renders the output module: the projection's types, the
 // projection, the metadata from preprocessing and the postprocess result.
@@ -23,9 +40,10 @@ const rootName = "Graph"
 //
 // importPath gives the import string for a repo-relative path (data files,
 // already in tree) or for a schema URI.
-func RenderOutput(graph gm.Node, tree *Dir, coreRoot, metadataJSON string, importPath func(string) string) string {
-	classes, rootType := compileTypes(graph, tree)
+func RenderOutput(p OutputParams, importPath func(string) string) string {
+	classes, rootType := compileTypes(p.Graph, p.Tree)
 	return fmt.Sprintf(`// bark imports
+%s
 %s
 %s
 
@@ -34,23 +52,24 @@ func RenderOutput(graph gm.Node, tree *Dir, coreRoot, metadataJSON string, impor
 
 %s
 
-%s: bark_postprocess.Metadata = bark_postprocess.metadataFromJson(%s)
+%s: %s.Metadata = %s.metadataFromJson(%s)
 
 %s: %s = %s
 
-%s = bark_postprocess.run(bark_postprocess.builtinChecks, %s, %s)
+%s = %s.run(%s.checks, %s, %s)
 
 output {
   renderer = new JsonRenderer { omitNullProperties = true }
 }
 `,
-		ImportAs(coreRoot+"sys/generic.pkl", "G"),
-		ImportAs(coreRoot+"sys/postprocess.pkl", "bark_postprocess"),
-		RenderImports(graph, importPath),
+		ImportAs(p.CoreRoot+genericModule, genericAlias),
+		ImportAs(p.CoreRoot+postprocessModule, postprocessAlias),
+		ImportAs(p.BarkfileImport, barkfileAlias),
+		RenderImports(p.Graph, importPath),
 		classes,
-		MetadataProperty, RawString(metadataJSON),
-		ProjectionProperty, rootType, projectionValue(tree, graph),
-		ResultProperty, ProjectionProperty, MetadataProperty,
+		MetadataProperty, postprocessAlias, postprocessAlias, RawString(p.MetadataJSON),
+		ProjectionProperty, rootType, projectionValue(p.Tree, p.Graph),
+		ResultProperty, postprocessAlias, barkfileAlias, ProjectionProperty, MetadataProperty,
 	)
 }
 

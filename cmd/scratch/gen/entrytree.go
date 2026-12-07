@@ -7,10 +7,7 @@ import (
 	"strings"
 )
 
-const (
-	pklExt    = ".pkl"
-	indexFile = "index" + pklExt
-)
+const pklExt = ".pkl"
 
 // Dir is a directory of the files being projected. A directory with an
 // index.pkl is projected as that file alone, so it has Index and nothing else.
@@ -30,7 +27,7 @@ func newDir() *Dir {
 //
 // Indexed directories are found first, so nothing is allocated for the files
 // under them: an index can block a large directory cheaply*.
-func BuildTree(files, dirs []string, importPath func(path string) string) (*Dir, []string) {
+func BuildTree(files, dirs []string, indexFile string, importPath func(path string) string) (*Dir, []string) {
 	indexed := map[string]bool{}
 	for _, f := range files {
 		if dir, name := splitPath(f); name == indexFile {

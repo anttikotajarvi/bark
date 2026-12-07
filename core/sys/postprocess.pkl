@@ -38,29 +38,6 @@ class ManifestRef {
   path: String
 }
 
-builtinChecks: Mapping<String, Check> = new {
-  ["preprocessCoherence"] = (_projection, metadata) -> new CheckResult {
-    errors =
-      if (metadata.errors.isEmpty) List()
-      else List(new Error {
-        code = "PREPROCESS_FAILED"
-        ctx = new Dynamic { errors = metadata.errors }
-      })
-  }
-
-  // Every manifest in the projection must trace back to an indexed sidecar.
-  ["manifestCoherence"] = (projection, metadata) ->
-    let (missing = findManifests(projection, "").filter((ref) -> !metadata.manifestIndex.containsKey(ref.id)))
-      new CheckResult {
-        errors =
-          if (missing.isEmpty) List()
-          else List(new Error {
-            code = "PROJECTED_MANIFEST_IDS_MISSING"
-            ctx = new Dynamic { refs = missing }
-          })
-      }
-}
-
 function run(checks: Mapping<String, Check>, projection: Any, metadata: Metadata): Mapping<String, CheckResult> =
   new {
     for (name, check in checks) {

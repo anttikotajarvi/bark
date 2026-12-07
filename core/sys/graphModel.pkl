@@ -9,11 +9,6 @@ class Schema {
 
   /// Absolute URI of the schema module; identifies the schema.
   uri: String = reflect.Module(mod).uri
-
-  /// Path relative to the data repo root at `rootUri` (see `Barkfile.rootUri`).
-  function filePath(rootUri: String): String =
-    if (uri.startsWith(rootUri)) uri.drop(rootUri.length)
-    else throw("Schema `\(uri)` is not inside the data repo `\(rootUri)`")
 }
 
 /// Wraps an imported schema module.

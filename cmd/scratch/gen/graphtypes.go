@@ -47,7 +47,7 @@ func className(path []string) string {
 
 func tableNodeType(node gm.TableNode) TypeRender {
 	return TypeRender{
-		Expr: Mapping("G.PosixFileName", ModuleNameFromSchema(node.Schema)),
+		Expr: Mapping(genericAlias+".PosixFileName", ModuleNameFromSchema(node.Schema)),
 	}
 }
 
@@ -66,7 +66,7 @@ func collectionNodeType(node gm.CollectionNode, path []string, files *Dir) TypeR
 	}
 	entry := NodeType(node.Entry, path, mergeDirs(entries))
 	return TypeRender{
-		Expr:       Mapping("G.PosixDirName", entry.Expr),
+		Expr:       Mapping(genericAlias+".PosixDirName", entry.Expr),
 		ClassDecls: entry.ClassDecls,
 	}
 }
