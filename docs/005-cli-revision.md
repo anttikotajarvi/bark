@@ -2,7 +2,7 @@
 
 Status: aspirational plan. Nothing here is implemented yet.
 
-**The initializer design is deferred.** `initializer-design.md` and the current initializer scripts (`initializer-prepare`, `initializer-generate`) are subject to change until this revision is done. The scenarios and the analysis in sections 1 to 5 of that document still hold. The mechanics, especially the `prepare`/`generate` split, are expected to change once bark runs inside a single evaluator.
+**The initializer design is deferred.** `004-initializer-design.md` and the current initializer scripts (`initializer-prepare`, `initializer-generate`) are subject to change until this revision is done. The scenarios and the analysis in sections 1 to 5 of that document still hold. The mechanics, especially the `prepare`/`generate` split, are expected to change once bark runs inside a single evaluator.
 
 ## 1. Decision
 
@@ -109,7 +109,7 @@ Properties:
 | `.dev/full-project`, 6 `pkl` processes | Orchestration | About 2 requests in one evaluator: generate both sources and write them, then evaluate the projection and postprocess |
 | `assumedOutputDir` must match the shell script | Generated imports resolve relative to it | Still exists, but the CLI owns the output directory and passes it in |
 
-`conventions.md` lists **Command** as one of the three module kinds. That kind goes away with `core/scripts/`, and the conventions need updating when it does.
+`003-conventions.md` lists **Command** as one of the three module kinds. That kind goes away with `core/scripts/`, and the conventions need updating when it does.
 
 ## 6. Versioning and distribution
 
@@ -141,7 +141,7 @@ example/
 1. Extract each script's logic into library functions, and make the scripts thin wrappers that call them. `./.dev/test` stays green throughout, which shows behaviour did not change.
 2. Write a minimal Go CLI that runs the pipeline by calling those functions. Keep it to a `project` command and a test harness. Port `tests/` to the Go harness and check it gives the same results as `./.dev/test`.
 3. Remove the stubs, `projection-meta.pkl`, `write.pkl`, the command scripts and `.dev/full-project`.
-4. Redo initializers on the new shape: an `initialize` function and `barkfile.hook(name)`. Revisit section 6 of `initializer-design.md` first.
+4. Redo initializers on the new shape: an `initialize` function and `barkfile.hook(name)`. Revisit section 6 of `004-initializer-design.md` first.
 
 Keep the CLI small until step 3 is done. If it grows `add`, `init` or completion before then, the initializer design ends up being made inside the CLI.
 

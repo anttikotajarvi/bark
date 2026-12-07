@@ -70,7 +70,7 @@ The barkfile (`.bark/bark.pkl`) defines everything bark needs, in place or by im
 
 `Barkfile` (`core/Barkfile.pkl`) is everything bark needs from a data repo: `graph`, `initializers`, `imports`, `readFile` and a nested `config`. The barkfile, `.bark/bark.pkl`, amends it, and is the module the core's functions are evaluated against.
 
-- `imports` holds the Pkl files bark may see, with keys relative to the data repo root. The glob lives in the barkfile because globs and `read` resolve relative to the file that contains them. Build it with `rooted(import*("../**.pkl"), "../")`, which strips the glob's prefix; `without(imports, dirs)` drops directories. Values stay lazy.
+- `imports` holds the Pkl files bark may see, usually `import*("../**.pkl")`. The glob lives in the barkfile because globs and `read` resolve relative to the file that contains them. `without(imports, dirs)` drops directories. Bark uses `files`: `imports` keyed by repo-relative path, without `config.omittedFilenames`. Values stay lazy.
 - `readFile` reads a path relative to the data repo root and returns null if it does not exist.
 - `config` (`Config.pkl`) holds settings with defaults, overridden in a `config { ... }` block:
   - `assumedOutputDir` (default `.bark/output`) is where generated files are assumed to be. Bark does not write them there itself; the invoker places them. The setting exists so the imports written into generated files line up.
