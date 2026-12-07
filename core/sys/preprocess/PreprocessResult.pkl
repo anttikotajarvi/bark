@@ -1,9 +1,0 @@
-module bark.sys.preprocess.PreprocessResult
-
-import "../Error.pkl"
-import "../generic.pkl"
-import "../lib/manifest.pkl"
-
-manifestIndex: manifest.ManifestIndex
-directoryPaths: List<generic.Path>
-errors: List<Error>

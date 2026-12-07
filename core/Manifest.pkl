@@ -1,9 +1,10 @@
 module bark.Manifest
 
 import "sys/constants.pkl"
-import "sys/lib/manifest.pkl"
+import "sys/manifest.pkl"
 
-hidden fixed __bark = constants.MANIFEST_MARKER
+/// Marks the value as a manifest wherever it ends up, including the projection.
+fixed __bark = constants.MANIFEST_MARKER
 
 id: manifest.ManifestId
 target: manifest.ManifestTargetName

@@ -6,7 +6,6 @@ module bark.Config
 import "pkl:reflect"
 // Imports itself so the core root can be derived from this module's own location.
 import "Config.pkl"
-import "sys/util.pkl"
 
 /// Prefix for core modules in generated source, with trailing separator
 /// (e.g. "@bark/"). Defaults to where the core was loaded from, pinning its version.

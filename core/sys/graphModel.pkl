@@ -1,73 +1,42 @@
 module bark.sys.graphModel
 
+import "pkl:reflect"
 import "generic.pkl"
-import "constants.pkl"
 
+/// A schema module the graph refers to. Only its URI leaves Pkl.
 class Schema {
-  /// Relative to the .bark directory.
-  path: generic.SchemaPath
+  hidden mod: Module
 
-  /// Path relative to the data repo root.
-  function filePath(): String = "\(constants.BARK_DIRNAME)/\(path)"
+  /// Absolute URI of the schema module; identifies the schema.
+  uri: String = reflect.Module(mod).uri
+
+  /// Path relative to the data repo root at `rootUri` (see `Barkfile.rootUri`).
+  function filePath(rootUri: String): String =
+    if (uri.startsWith(rootUri)) uri.drop(rootUri.length)
+    else throw("Schema `\(uri)` is not inside the data repo `\(rootUri)`")
 }
 
-typealias NodeType = "dir-node" | "index-node" | "collection-node" | "table-node"
+/// Wraps an imported schema module.
+function schemaOf(schemaModule: Module): Schema = new Schema { mod = schemaModule }
 
-abstract class AnyNode {
-  fixed type: NodeType
-}
+abstract class AnyNode
 
 typealias Children = Mapping<generic.PosixDirName, AnyNode>
 typealias Graph = AnyNode
 
 class DirNode extends AnyNode {
-  fixed type = "dir-node"
   _nodes: Children
 }
 
 class TableNode extends AnyNode {
-  fixed type = "table-node"
   _schema: Schema
 }
 
 class CollectionNode extends AnyNode {
-  fixed type = "collection-node"
   _entryNode: AnyNode
 }
 
 class IndexNode extends AnyNode {
-  fixed type = "index-node"
   _schema: Schema
   _nodes: Children = new Children {}
 }
-
-/// Type for naming a filesystem position in relation to the graph.
-/// This naming feels sloppy and might to indicate a possible underlying inadequacy of the node system.
-typealias PathRole =
-  "dir" |
-  "indexDir" |
-  "tableDir" |
-  "collectionDir" |
-  "tableEntry"
-
-/// Whether a path with this role is a file (otherwise a directory).
-function isFileRole(role: PathRole): Boolean = role == "tableEntry"
-
-/// The graph declaration at the given path segments, or null if the graph declares none.
-/// Table entries are not nodes, so they yield null; see `io/pathResolver.pkl`.
-function getNode(graph: AnyNode, segments: List<String>): AnyNode? =
-  if (segments.isEmpty)
-    graph
-  else if (graph is CollectionNode)
-    getNode(graph._entryNode, segments.drop(1))
-  else if (graph is DirNode)
-    getChild(graph._nodes, segments)
-  else if (graph is IndexNode)
-    getChild(graph._nodes, segments)
-  else
-    null
-
-local function getChild(children: Children, segments: List<String>): AnyNode? =
-  let (child = children.getOrNull(segments.first))
-    if (child == null) null
-    else getNode(child, segments.drop(1))

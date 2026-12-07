@@ -1,11 +1,3 @@
 module bark.sys.constants
 
-const BARK_DIRNAME = ".bark"
-
-const PKL_EXTENSION = ".pkl"
-const INDEX_NAME = "index"
-const INDEX_FILENAME = "\(INDEX_NAME)\(PKL_EXTENSION)"
-
-const MANIFEST_SUFFIX = ".manifest.pkl"
-const BARK_MARKER_FIELD = "__bark"
 const MANIFEST_MARKER = "manifest"

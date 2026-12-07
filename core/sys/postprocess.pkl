@@ -1,0 +1,114 @@
+/// Checks run on the evaluated projection. Each check gets the projection and the
+/// metadata from preprocessing, and returns a `CheckResult`. Results are keyed by
+/// check name; whether errors fail the run is up to the caller.
+module bark.sys.postprocess
+
+import "pkl:json"
+import "../Manifest.pkl"
+
+/// A bark error as data. Codes and context shapes are defined by the CLI.
+class Error {
+  code: String
+  ctx: Any
+}
+
+class ManifestIndexEntry {
+  manifestPath: String
+  targetPath: String
+  target: String
+  isDir: Boolean
+}
+
+/// What preprocessing found.
+class Metadata {
+  /// Keyed by manifest id.
+  manifestIndex: Mapping<String, ManifestIndexEntry>
+  errors: List<Error>
+}
+
+/// A check may return a subclass to report its own data next to `errors`.
+open class CheckResult {
+  errors: List<Error> = List()
+}
+
+typealias Check = (Any, Metadata) -> CheckResult
+
+class ManifestRef {
+  id: String
+  path: String
+}
+
+builtinChecks: Mapping<String, Check> = new {
+  ["preprocessCoherence"] = (_projection, metadata) -> new CheckResult {
+    errors =
+      if (metadata.errors.isEmpty) List()
+      else List(new Error {
+        code = "PREPROCESS_FAILED"
+        ctx = new Dynamic { errors = metadata.errors }
+      })
+  }
+
+  // Every manifest in the projection must trace back to an indexed sidecar.
+  ["manifestCoherence"] = (projection, metadata) ->
+    let (missing = findManifests(projection, "").filter((ref) -> !metadata.manifestIndex.containsKey(ref.id)))
+      new CheckResult {
+        errors =
+          if (missing.isEmpty) List()
+          else List(new Error {
+            code = "PROJECTED_MANIFEST_IDS_MISSING"
+            ctx = new Dynamic { refs = missing }
+          })
+      }
+}
+
+function run(checks: Mapping<String, Check>, projection: Any, metadata: Metadata): Mapping<String, CheckResult> =
+  new {
+    for (name, check in checks) {
+      [name] = check.apply(projection, metadata)
+    }
+  }
+
+/// Reads the metadata the CLI sends as JSON.
+function metadataFromJson(text: String): Metadata =
+  let (raw = new json.Parser { useMapping = true }.parse(text) as Mapping)
+    new Metadata {
+      manifestIndex {
+        for (id, entry in raw["manifestIndex"] as Mapping) {
+          [id] {
+            manifestPath = entry["manifestPath"]
+            targetPath = entry["targetPath"]
+            target = entry["target"]
+            isDir = entry["isDir"]
+          }
+        }
+      }
+      errors = (raw["errors"] as Listing).toList().map((e) -> new Error {
+        code = e["code"]
+        ctx = e["ctx"]
+      })
+    }
+
+/// Every manifest in `value`, with its path from `path`. Doesn't look inside manifests.
+/// Visiting every value also forces the whole projection.
+function findManifests(value: Any, path: String): List<ManifestRef> =
+  if (value is Manifest)
+    // Rebound: inside the object, `path` would be the property itself.
+    let (at = path) List(new ManifestRef { id = value.id; path = at })
+  else if (value is Mapping || value is Map || value is Typed || value is Dynamic)
+    new Listing<ManifestRef> {
+      for (key, child in if (value is Map) value else value.toMap()) {
+        for (ref in findManifests(child, if (path == "") key.toString() else "\(path).\(key)")) {
+          ref
+        }
+      }
+    }.toList()
+  else if (value is List || value is Listing || value is Set)
+    new Listing<ManifestRef> {
+      for (i, child in value.toList()) {
+        for (ref in findManifests(child, "\(path)[\(i)]")) {
+          ref
+        }
+      }
+    }.toList()
+  else
+    List()

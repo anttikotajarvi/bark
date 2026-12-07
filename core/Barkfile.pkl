@@ -1,23 +1,25 @@
-/// Everything bark needs from a data repo: its graph, initializers, the files bark can
-/// see, a way to read them, and configuration. `.bark/context.pkl` amends this and is
-/// the only file a data repo must provide; anything else it needs, it imports.
-module bark.Context
+/// Everything bark needs from a data repo: its graph, the files bark can see, and
+/// configuration. `.bark/bark.pkl`, the barkfile, amends this and is the only file a
+/// data repo must provide; anything else it needs, it imports.
+module bark.Barkfile
 
+import "pkl:reflect"
 import "Config.pkl"
 import "Meta.pkl"
-//import "defaults/defaultInitializers.pkl"
-//import "sys/graphModel.pkl"
-//import "sys/extensions/initializerModel.pkl"
 
 /// The graph describing the data repo layout.
 graph: Meta.Graph
-
 
 /// Pkl files in the data repo. Keys are relative to the data repo root
 /// (`lots/L1/index.pkl`), values are lazy; bark filters on keys.
 /// Build it with `rooted`, since a glob's keys are relative to the file containing it.
 imports: Mapping<String, Any>
 
+/// URI of the data repo root, ending in "/". Imported schemas are made repo-relative
+/// against it. The default derives it from this module's own URI (`<root>/.bark/bark.pkl`),
+/// which only works when the barkfile is evaluated as a module, not as an amended
+/// object; the CLI therefore sets it.
+rootUri: String = reflect.Module(module).uri.split("/").dropLast(2).join("/") + "/"
 
 /// How bark writes generated files. Defaults apply; override in a `config { ... }` block.
 config: Config = Config
