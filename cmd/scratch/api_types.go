@@ -7,24 +7,14 @@ package main
 type PreprocessResult struct {
 	ManifestIndex  map[string]ManifestIndexEntry `pkl:"manifestIndex"`
 	DirectoryPaths [][]string                    `pkl:"directoryPaths"`
-	Errors         []Error                       `pkl:"errors"`
-}
-
-// PostprocessResult mirrors core/sys/postprocess/PostprocessResult.pkl.
-type PostprocessResult struct {
-	Errors []Error `pkl:"errors"`
 }
 
 // ManifestIndexEntry mirrors ManifestIndexEntry in core/sys/lib/manifest.pkl.
 type ManifestIndexEntry struct {
-	ManifestPath string `pkl:"manifestPath"`
-	TargetPath   string `pkl:"targetPath"`
-	Target       string `pkl:"target"`
-	IsDir        bool   `pkl:"isDir"`
+	ManifestPath string `pkl:"manifestPath" json:"manifestPath"`
+	TargetPath   string `pkl:"targetPath" json:"targetPath"`
+	Target       string `pkl:"target" json:"target"`
+	IsDir        bool   `pkl:"isDir" json:"isDir"`
 }
 
-// Error mirrors core/sys/Error.pkl.
-type Error struct {
-	Code    string `pkl:"code"`
-	Message string `pkl:"message"`
-}
+type ManifestIndex map[string]ManifestIndexEntry
