@@ -17,7 +17,7 @@ const usage = `usage: bark <command> [arguments]
 commands:
   project    run the projection pipeline on a data repo (not implemented)
   pkltest    spawn pkl server and evaluate a small module
-  apitest    <context.pkl>: call @bark/api.pkl against a data repo
+  apitest    <bark.pkl>: call @bark/api.pkl against a data repo
 `
 
 func project() {
@@ -64,13 +64,13 @@ type api struct {
 }
 
 // openAPI starts pkl server with the data repo's PklProject (the parent of the
-// .bark directory holding contextPath), so `@bark/...` resolves.
-func openAPI(ctx context.Context, contextPath string) (*api, error) {
-	contextPath, err := filepath.Abs(contextPath)
+// .bark directory holding barkfilePath), so `@bark/...` resolves.
+func openAPI(ctx context.Context, barkfilePath string) (*api, error) {
+	barkfilePath, err := filepath.Abs(barkfilePath)
 	if err != nil {
 		return nil, err
 	}
-	barkDir := filepath.Dir(contextPath)
+	barkDir := filepath.Dir(barkfilePath)
 	repoRoot := filepath.Dir(barkDir)
 	ev, err := pkl.NewProjectEvaluator(ctx, &url.URL{Scheme: "file", Path: repoRoot + "/"}, pkl.PreconfiguredOptions,
 		// pkl-go applies PklProject's evaluatorSettings except modulePath, so set it here.
@@ -79,27 +79,27 @@ func openAPI(ctx context.Context, contextPath string) (*api, error) {
 	if err != nil {
 		return nil, err
 	}
-	// A virtual module next to context.pkl that imports both. It needs a file: URI
+	// A virtual module next to bark.pkl that imports both. It needs a file: URI
 	// inside the project for `@bark/` to resolve (repl:text cannot import dependencies).
 	// It is evaluated once and cached, so every call goes through `expr`.
 	src := &pkl.ModuleSource{
 		Uri: &url.URL{Scheme: "file", Path: filepath.Join(barkDir, "__bark_api.pkl")},
 		Contents: "import \"@bark/api.pkl\"\n" +
-			"import \"" + filepath.Base(contextPath) + "\" as ctx\n",
+			"import \"" + filepath.Base(barkfilePath) + "\" as barkfile\n",
 	}
 	return &api{ev: ev, src: src}, nil
 }
 
-// call evaluates expr (e.g. "api.RenderSchema(ctx)") and decodes the result into out.
+// call evaluates expr (e.g. "api.RenderSchema(barkfile)") and decodes the result into out.
 func (a *api) call(ctx context.Context, expr string, out any) error {
 	return a.ev.EvaluateExpression(ctx, a.src, expr, out)
 }
 
 func (a *api) Close() error { return a.ev.Close() }
 
-func apiTest(contextPath string) int {
+func apiTest(barkfilePath string) int {
 	ctx := context.Background()
-	a, err := openAPI(ctx, contextPath)
+	a, err := openAPI(ctx, barkfilePath)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		return 1
@@ -112,12 +112,12 @@ func apiTest(contextPath string) int {
 		return 1
 	}
 	var schema string
-	if err := a.call(ctx, "api.RenderSchema(ctx)", &schema); err != nil {
+	if err := a.call(ctx, "api.RenderSchema(barkfile)", &schema); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		return 1
 	}
 	var pre PreprocessResult
-	if err := a.call(ctx, "api.Preprocess(ctx)", &pre); err != nil {
+	if err := a.call(ctx, "api.Preprocess(barkfile)", &pre); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		return 1
 	}
@@ -142,7 +142,7 @@ func run(args []string) int {
 		return pklTest()
 	case "apitest":
 		if len(args) != 2 {
-			fmt.Fprintln(os.Stderr, "usage: bark apitest <path/to/.bark/context.pkl>")
+			fmt.Fprintln(os.Stderr, "usage: bark apitest <path/to/.bark/bark.pkl>")
 			return 2
 		}
 		return apiTest(args[1])

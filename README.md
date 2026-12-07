@@ -18,7 +18,7 @@ The core is a Pkl package, and its source lives here as a local project dependen
 
 ## Current pipeline
 
-1. Read the graph from `.bark/context.pkl`.
+1. Read the graph from the barkfile, `.bark/bark.pkl`.
 2. Render `ProjectionSchema.pkl` from the graph.
 3. Collect static graph paths and expand observed collection children.
 4. Check which required directories are missing and record those findings in projection metadata.
@@ -58,19 +58,19 @@ The runner builds `tests/.work/<case>/repo` (gitignored) from `core/template`, t
 
 ```text
 PklProject                 depends on bark, sets the module path to "."
-.bark/context.pkl          the only required file: graph, initializers, glob, readFile, config
-.bark/schemas/             schemas the graph refers to (paths are relative to .bark/)
+.bark/bark.pkl             the barkfile, the only required file: graph, initializers, glob, readFile, config
+.bark/schemas/             schemas the graph refers to (imported by the barkfile)
 .bark/scripts/*.pkl        entry stubs: preprocess, render-schema, project, postprocess
 .bark/output/              generated artifacts (gitignored)
 ```
 
-`.bark/context.pkl` defines everything bark needs, in place or by importing other files. Schema paths in the graph are relative to `.bark/`, whichever file declares the graph. To keep the graph in its own file, amend the optional `@bark/Graph.pkl` in `.bark/graph.pkl` (it types `graph` as `Meta.Graph`) and set `graph = import("graph.pkl").graph` in the context. `.bark/` is bark-managed content inside the data repo root and is never projected.
+The barkfile (`.bark/bark.pkl`) defines everything bark needs, in place or by importing other files. The graph takes schemas as imported modules (`import "schemas/Product.pkl"`, then `Meta.Table(Product)`); imports resolve relative to the file that writes them. To keep the graph in its own file, amend the optional `@bark/Graph.pkl` in `.bark/graph.pkl` (it types `graph` as `Meta.Graph`) and set `graph = import("graph.pkl").graph` in the barkfile. `.bark/` is bark-managed content inside the data repo root and is never projected.
 
-## Context and config
+## Barkfile and config
 
-`Context` is everything bark needs from a data repo: `graph`, `initializers`, `imports`, `readFile` and a nested `config`. `.bark/context.pkl` amends it, and is the module the core's functions are evaluated against.
+`Barkfile` (`core/Barkfile.pkl`) is everything bark needs from a data repo: `graph`, `initializers`, `imports`, `readFile` and a nested `config`. The barkfile, `.bark/bark.pkl`, amends it, and is the module the core's functions are evaluated against.
 
-- `imports` holds the Pkl files bark may see, with keys relative to the data repo root. The glob lives in `.bark/context.pkl` because globs and `read` resolve relative to the file that contains them. Build it with `rooted(import*("../**.pkl"), "../")`, which strips the glob's prefix; `without(imports, dirs)` drops directories. Values stay lazy.
+- `imports` holds the Pkl files bark may see, with keys relative to the data repo root. The glob lives in the barkfile because globs and `read` resolve relative to the file that contains them. Build it with `rooted(import*("../**.pkl"), "../")`, which strips the glob's prefix; `without(imports, dirs)` drops directories. Values stay lazy.
 - `readFile` reads a path relative to the data repo root and returns null if it does not exist.
 - `config` (`Config.pkl`) holds settings with defaults, overridden in a `config { ... }` block:
   - `assumedOutputDir` (default `.bark/output`) is where generated files are assumed to be. Bark does not write them there itself; the invoker places them. The setting exists so the imports written into generated files line up.
@@ -82,9 +82,9 @@ PklProject                 depends on bark, sets the module path to "."
 
 Each stub in `.bark/scripts/` extends a core script and supplies its inputs:
 
-- `preprocess`, `render-schema` and `project` take `ctx` (a `Context`).
+- `preprocess`, `render-schema` and `project` take `barkfile` (a `Barkfile`).
 - `project` also takes `metadata`, the evaluated `projection-meta.pkl` that preprocess wrote, as an `import()` of `../output/projection-meta.pkl`.
-- `postprocess` takes no `ctx`. It takes `metadata` and `projection`, imported from `../output/`.
+- `postprocess` takes no `barkfile`. It takes `metadata` and `projection`, imported from `../output/`.
 
 The import paths in the stubs must agree with `config.assumedOutputDir`; `import()` needs a literal, so they cannot be derived. The stubs are plumbing and not meant to be edited. How the data reaches a stage is the caller's choice; the core only declares the slots.
 
@@ -174,7 +174,7 @@ If `products/` itself is missing, metadata contains the shared missing-directory
 - Duplicate leaves and file/directory collisions reject the incoming entry and preserve the original tree.
 - Files under `.bark/` are never projected or scanned for manifests.
 - Files named in `config.omittedFilenames` (by default `schema.pkl` and `index-schema.pkl`) are left out of projected entries, in any directory.
-- Which files bark can see at all is decided in `.bark/context.pkl` (see Context and config).
+- Which files bark can see at all is decided in the barkfile (see Barkfile and config).
 - Pkl forbids recursive type aliases, so `ENode` uses `Mapping<String, Any>` and the entry-tree functions maintain the recursive invariant.
 
 ## Directory validation
@@ -186,7 +186,7 @@ If `products/` itself is missing, metadata contains the shared missing-directory
 - Collection expansion uses a caller-provided directory-children function, keeping filesystem enumeration outside the reusable validator.
 - The Pkl-only adapter reads names from directory resources and is less strict about distinguishing files from directories; a native CLI can provide true directory-only children through the same API.
 - A future custom CLI can provide a stricter native filesystem implementation without changing graph traversal.
-- User-facing missing-directory errors are created through `Errors.missingRequiredDirectories`, with optional contextual information, and carried as data rather than thrown.
+- Errors are subclasses of `BarkError` in `core/sys/errors.pkl` (e.g. `MissingRequiredDirectories`), carried as data rather than thrown. Their properties are the error's context; the CLI decodes them by class name and renders their messages.
 
 ## Projection code generation
 
@@ -206,7 +206,7 @@ If `products/` itself is missing, metadata contains the shared missing-directory
 - Imports of user files in `projection.pkl` and of schemas in `ProjectionSchema.pkl` are computed with `config.importPathFromOutput`, so they resolve from `assumedOutputDir`. `projection.pkl` extends the sibling `ProjectionSchema.pkl`, so both must be written to the same directory under those names.
 - Generated references to the core (`Generic.pkl`, `PreprocessData.pkl`, `Errors.pkl`) use `config.coreImport`, i.e. `coreRoot` plus a path inside the package.
 - Commands run from the data repo root, where the `PklProject` is. They need the project for `@bark` to resolve; there is no `--module-path` requirement beyond the project's `modulePath = "."`, which data files use for `modulepath:/.bark/schemas/...` amends.
-- Schemas are deduplicated by the resource they resolve to, read through `ctx.readFile` at `.bark/<schema path>`. A missing schema file therefore fails when the schema is rendered, not when the generated file is evaluated.
+- Schemas are imported modules, deduplicated by URI and made repo-relative against `Barkfile.rootUri`. A missing schema file fails when the barkfile is evaluated.
 - Pkl commands cannot orchestrate other processes, so the multi-step generate-and-evaluate workflow uses a small POSIX shell script. It accepts a different Pkl executable through `PKL`.
 
 ## Pkl behavior that affected the design
@@ -217,7 +217,7 @@ If `products/` itself is missing, metadata contains the shared missing-directory
 - `open class` permits extension through subclasses; it does not make arbitrary properties valid on a base-class object literal by itself.
 - Pkl commands cannot orchestrate other processes, so the multi-step generate-and-evaluate workflow uses a small POSIX shell script.
 - `import*` loads every matched module. A module whose type annotations import something unresolvable fails to load, and that fails the whole glob; an ordinary failing value (`x = throw(...)`) stays lazy. A stray unloadable Pkl file in a data repo therefore breaks every stage.
-- A module that amends another cannot declare a typed property. Input slots (`ctx`, the postprocess slots) are therefore declared in the template module (`PreprocessData`, `PostprocessData`) and marked `hidden`, so they never render.
+- A module that amends another cannot declare a typed property. Input slots (`barkfile`, the postprocess slots) are therefore declared in the template module (`PreprocessData`, `PostprocessData`) and marked `hidden`, so they never render.
 - A property holding a function has to be called with `.apply(...)`; `readFile(x)` does not resolve.
 - An `import()` expression is lazy. Postprocess relies on this to avoid reading the projection when preprocessing already failed, and keeps its `projection` slot typed `Any` so assigning it does not load the module.
 - By default `pkl project package` excludes every dotfile and every file named `PklProject`, at any depth. `core/PklProject` overrides `exclude` so `template/.bark/.gitignore` ships. An `exclude { ... }` block would add to the defaults; the override uses `exclude = new Listing { ... }`.

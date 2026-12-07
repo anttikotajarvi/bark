@@ -14,17 +14,15 @@ facts {
   ["manifest target details are preprocessing metadata"] {
     Metadata.preprocessErrors.length == 1
     Metadata.preprocessErrors[0].code == "MANIFEST_TARGET_MISSING"
-    Metadata.preprocessErrors[0].message.contains("Manifest target missing")
-    Metadata.preprocessErrors[0].message.contains("lots/L1/receipt.pdf.manifest.pkl")
-    Metadata.preprocessErrors[0].message.contains("lots/L1/receipt.pdf")
+    Metadata.preprocessErrors[0].manifestPath == "lots/L1/receipt.pdf.manifest.pkl"
+    Metadata.preprocessErrors[0].targetPath == "lots/L1/receipt.pdf"
   }
 
   // Postprocess withholds its artifact when errors exist, so the aggregate
   // failure is checked on its printed result.
   ["postprocess reports one aggregate preprocessing failure"] {
     stdoutText.contains("PREPROCESS_FAILED")
-    stdoutText.contains("1. MANIFEST_TARGET_MISSING")
-    stdoutText.contains("Manifest target missing")
+    stdoutText.contains("MANIFEST_TARGET_MISSING")
     stdoutText.contains("lots/L1/receipt.pdf.manifest.pkl")
   }
 }

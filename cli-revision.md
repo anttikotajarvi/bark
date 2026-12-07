@@ -41,7 +41,7 @@ All behaviour stays in Pkl. The CLI handles the process, I/O, prompts, hooks and
 
 ```text
 PklProject                 depends on bark-core, pins its version
-.bark/context.pkl          the only required file; the CLI evaluates against it
+.bark/bark.pkl             the barkfile, the only required file; the CLI evaluates against it
 .bark/schemas/             schemas the graph refers to
 .bark/output/              files the CLI writes for inspection and the LSP (gitignored)
 ```
@@ -53,30 +53,30 @@ PklProject                 depends on bark-core, pins its version
 `core/scripts/` (`pkl:Command` modules with `@Flag` options) is replaced by one library module of plain functions that take parameters and return data. A sketch:
 
 ```pkl
-function renderSchema(ctx: Context): String
-function preprocess(ctx: Context): PreprocessData
-function renderProjection(ctx: Context, meta: PreprocessData): String
+function renderSchema(barkfile: Barkfile): String
+function preprocess(barkfile: Barkfile): PreprocessData
+function renderProjection(barkfile: Barkfile, meta: PreprocessData): String
 function postprocess(meta: PreprocessData, projection: Any): Result
-function resolve(ctx: Context, path: String): PathInfo
-function initialize(ctx: Context, path: String, name: String?): Mapping<String, FileOutput>
+function resolve(barkfile: Barkfile, path: String): PathInfo
+function initialize(barkfile: Barkfile, path: String, name: String?): Mapping<String, FileOutput>
 ```
 
 The names and signatures are placeholders. They are settled during the migration.
 
 Functions must return data the CLI can decode. Function values cannot cross the protocol, so initializer objects with `generate` lambdas are not returned; their evaluated output is.
 
-### Capabilities through `Context`
+### Capabilities through `Barkfile`
 
-The core never names a CLI-provided URI scheme. It calls functions declared on `Context`, and `.bark/context.pkl` decides how to implement them.
+The core never names a CLI-provided URI scheme. It calls functions declared on `Barkfile`, and the barkfile (`.bark/bark.pkl`) decides how to implement them.
 
 - Filesystem: `isDir`, `listDir` and the existing existence predicate. Under the CLI they read `bark-fs:`. Under plain `pkl` they fall back to `read?` and globs, as today. This fixes the known limit that the Pkl-only adapter cannot tell files from directories.
-- Hooks: `ctx.hook(name)` (see section 4).
+- Hooks: `barkfile.hook(name)` (see section 4).
 
-This is the pattern `readFile` and the `DirectoryShape` predicates already follow. It keeps pure core functions testable with `pkl:test` and a test `Context`.
+This is the pattern `readFile` and the `DirectoryShape` predicates already follow. It keeps pure core functions testable with `pkl:test` and a test `Barkfile`.
 
 ## 4. Hooks (proposal for the deferred initializer design)
 
-A generator calls `ctx.hook("fetch-product")`. Under the CLI, that is `read("bark-hook:fetch-product")`.
+A generator calls `barkfile.hook("fetch-product")`. Under the CLI, that is `read("bark-hook:fetch-product")`.
 
 1. Pkl pauses and asks the CLI for the resource.
 2. The CLI looks up the hook, checks fingerprint approval, runs the command and returns its stdout.
@@ -87,9 +87,9 @@ Properties:
 - One evaluation instead of `prepare` then `generate`. The `--input` flag and the JSON handoff go away. `--input` is also capped at about 32K characters by the Windows command line.
 - Hooks run only if a generator reaches the read, because Pkl is lazy. That gives scenario S5 without extra rules.
 - A declined approval answers the read with an error. Evaluation fails and nothing is written (S10).
-- Hooks are declared as data on `Context`, next to `initializers`, for example `hooks { ["fetch-product"] { command = ...; fingerprintDeps = ... } }`. The URI only selects a declared hook by name, so Pkl code can never make the CLI run an arbitrary command.
+- Hooks are declared as data on `Barkfile`, next to `initializers`, for example `hooks { ["fetch-product"] { command = ...; fingerprintDeps = ... } }`. The URI only selects a declared hook by name, so Pkl code can never make the CLI run an arbitrary command.
 - For S13 (listing without running user code), an initializer declares the hooks it uses as plain data, e.g. `uses = List("fetch-product")`.
-- Hook arguments go in the URI (`bark-hook:fetch-product?path=products/P1`). That requires the hook command to be data, not a function of the context as it is today.
+- Hook arguments go in the URI (`bark-hook:fetch-product?path=products/P1`). That requires the hook command to be data, not a function of the barkfile as it is today.
 - The evaluator must not have a short `timeoutSeconds`, since Pkl waits while the CLI prompts and runs the hook.
 - To be verified: whether Pkl caches a resource read by URI within an evaluator, so that a hook read twice runs once.
 
@@ -97,15 +97,15 @@ Properties:
 
 | Today | Why it exists | After the revision |
 |---|---|---|
-| 7 stubs in `.bark/scripts/` | `pkl run` needs a file with `ctx` bound | Removed. The CLI evaluates `expr` against `.bark/context.pkl` |
-| Stubs as a customization point | Intended for user overrides | Never worked: core script members are `local`. Customization goes through named `Context` properties, added when a real need appears |
+| 7 stubs in `.bark/scripts/` | `pkl run` needs a file with `barkfile` bound | Removed. The CLI evaluates `expr` against `.bark/bark.pkl` |
+| Stubs as a customization point | Intended for user overrides | Never worked: core script members are `local`. Customization goes through named `Barkfile` properties, added when a real need appears |
 | `core/scripts/*.pkl` as `pkl:Command` | Command-line input and output | Library functions (section 3) |
-| `projection-meta.pkl` rendered as Pkl source and re-evaluated | Passes data between processes | Removed. `preprocess(ctx)` returns data directly, which also removes the error-constructor rendering workaround in `preprocess.pkl` |
+| `projection-meta.pkl` rendered as Pkl source and re-evaluated | Passes data between processes | Removed. `preprocess(barkfile)` returns data directly, which also removes the error-constructor rendering workaround in `preprocess.pkl` |
 | `ProjectionSchema.pkl`, `projection.pkl` | Pkl cannot create types at runtime | Kept. Core returns the source, the CLI writes it to `.bark/output/` |
 | `write.pkl` and its `read*` directory workaround | Pkl writes files only through `output.files` | Removed. The CLI writes and copies files |
 | `resolve.pkl`, `registry.pkl` rendering JSON | Output for a caller to parse | `expr` calls returning data |
 | `init.pkl` reading `env:PWD` | Copying the template from Pkl | The CLI copies `core/template` |
-| `prepare`/`generate` and `--input` | Passing hook output between processes | `ctx.hook(name)` (section 4) |
+| `prepare`/`generate` and `--input` | Passing hook output between processes | `barkfile.hook(name)` (section 4) |
 | `.dev/full-project`, 6 `pkl` processes | Orchestration | About 2 requests in one evaluator: generate both sources and write them, then evaluate the projection and postprocess |
 | `assumedOutputDir` must match the shell script | Generated imports resolve relative to it | Still exists, but the CLI owns the output directory and passes it in |
 
@@ -141,7 +141,7 @@ example/
 1. Extract each script's logic into library functions, and make the scripts thin wrappers that call them. `./.dev/test` stays green throughout, which shows behaviour did not change.
 2. Write a minimal Go CLI that runs the pipeline by calling those functions. Keep it to a `project` command and a test harness. Port `tests/` to the Go harness and check it gives the same results as `./.dev/test`.
 3. Remove the stubs, `projection-meta.pkl`, `write.pkl`, the command scripts and `.dev/full-project`.
-4. Redo initializers on the new shape: an `initialize` function and `ctx.hook(name)`. Revisit section 6 of `initializer-design.md` first.
+4. Redo initializers on the new shape: an `initialize` function and `barkfile.hook(name)`. Revisit section 6 of `initializer-design.md` first.
 
 Keep the CLI small until step 3 is done. If it grows `add`, `init` or completion before then, the initializer design ends up being made inside the CLI.
 
