@@ -1,0 +1,5 @@
+/// Run-time values bark provides, read from `bark:` resources the CLI answers.
+module bark.std
+
+/// Unix time in seconds, fixed for one bark run.
+now: Int = read("bark:now").text.toInt()

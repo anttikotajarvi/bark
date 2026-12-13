@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/apple/pkl-go/pkl"
 
@@ -27,6 +28,12 @@ type session struct {
 	barkfile *pkl.ModuleSource
 	// virtualDir holds generated modules, repo-relative. Set from the barkfile.
 	virtualDir string
+}
+
+func initBarkStd() barkStd {
+	return barkStd{
+		now: time.Now().Unix(),
+	}
 }
 
 // open starts pkl server with the data repo's PklProject, so `@bark/` resolves.
@@ -54,6 +61,7 @@ func open(ctx context.Context, barkfile string) (*session, error) {
 		ctx,
 		pkl.PreconfiguredOptions,
 		pkl.WithProject(proj),
+		pkl.WithResourceReader(initBarkStd()),
 		func(o *pkl.EvaluatorOptions) {
 			// WithProject skips modulePath; entries are relative to the project.
 			for _, p := range proj.EvaluatorSettings.ModulePath {

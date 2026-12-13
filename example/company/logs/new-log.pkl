@@ -1,0 +1,7 @@
+amends "../../.bark/schemas/Log.pkl"
+
+/// created at 1797173474
+
+type = "note"
+msg = ""
+
