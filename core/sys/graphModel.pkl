@@ -26,11 +26,14 @@ typealias Children = Mapping<generic.PosixDirName, AnyNode>
 typealias Graph = AnyNode
 
 class DirNode extends AnyNode {
-  _nodes: Children
+  /// Fixed named children. Other files and directories may exist beside them.
+  children: Children
 }
 
 class TableNode extends AnyNode {
-  _schema: Schema
+  /// The schema every entry amends, e.g. `import "schemas/Product.pkl"`.
+  hidden schema: Module
+  fixed _schema: Schema = new { mod = schema }
   initializers {
     [constants.DEFAULT_INITIALIZER] = import("../defaults/initializers/Table.pkl")
   }
@@ -41,12 +44,16 @@ class TableNode extends AnyNode {
 }
 
 class CollectionNode extends AnyNode {
-  _entryNode: AnyNode
+  /// What each arbitrarily named subdirectory is.
+  entry: AnyNode
 }
 
 class IndexNode extends AnyNode {
-  _schema: Schema
-  _nodes: Children = new Children {}
+  /// The schema `index.pkl` amends.
+  hidden schema: Module
+  fixed _schema: Schema = new { mod = schema }
+  /// Fixed named children, required on disk but left out of the projection.
+  children: Children = new {}
   initializers {
     [constants.DEFAULT_INITIALIZER] = import("../defaults/initializers/Index.pkl")
   }
@@ -58,11 +65,11 @@ function getNode(graph: AnyNode, segments: List<String>): AnyNode? =
   if (segments.isEmpty)
     graph
   else if (graph is CollectionNode)
-    getNode(graph._entryNode, segments.drop(1))
+    getNode(graph.entry, segments.drop(1))
   else if (graph is DirNode)
-    getChild(graph._nodes, segments)
+    getChild(graph.children, segments)
   else if (graph is IndexNode)
-    getChild(graph._nodes, segments)
+    getChild(graph.children, segments)
   else
     null
 

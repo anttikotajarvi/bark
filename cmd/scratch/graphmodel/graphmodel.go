@@ -19,14 +19,14 @@ type Node interface{ node() }
 
 // DirNode is a directory with named children.
 type DirNode struct {
-	Children map[string]Node `pkl:"_nodes"`
+	Children map[string]Node `pkl:"children"`
 }
 
 // IndexNode is a directory whose index.pkl conforms to Schema. Its children
 // are required on disk but hidden from the projection.
 type IndexNode struct {
 	Schema   Schema          `pkl:"_schema"`
-	Children map[string]Node `pkl:"_nodes"`
+	Children map[string]Node `pkl:"children"`
 }
 
 // TableNode is a directory of .pkl files, each conforming to Schema.
@@ -37,7 +37,7 @@ type TableNode struct {
 // CollectionNode is a directory of arbitrarily named subdirectories, each
 // shaped like Entry.
 type CollectionNode struct {
-	Entry Node `pkl:"_entryNode"`
+	Entry Node `pkl:"entry"`
 }
 
 // Schema is a schema module the graph refers to.

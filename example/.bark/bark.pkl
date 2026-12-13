@@ -17,48 +17,38 @@ config {
   coreRoot = "@bark/"
 }
 
-local product = new Meta.Entry {
+// Nodes: what each place holds and how it starts.
+local company = new Meta.Index { schema = Company }
+
+local logs = new Meta.Table {
+  schema = Log
+  entryInitializers { ["default"] = import("initializers/NewLog.pkl") }
+}
+
+local products = new Meta.Table {
   schema = Product
-  initializers {
+  entryInitializers {
     ["default"] = import("initializers/NewProduct.pkl")
     ["empty"] = import("initializers/EmptyProduct.pkl")
   }
 }
 
-local log = new Meta.Entry {
-  schema = Log
-  initializers {
-    ["default"] = import("initializers/NewLog.pkl")
-  }
-}
-
-local lot = new Meta.Entry {
+local lot = new Meta.Index {
   schema = Lot
-  initializers {
-    ["default"] = import("initializers/NewLot.pkl")
-  }
+  initializers { ["default"] = import("initializers/NewLot.pkl") }
 }
 
-graph =
-  Meta.Dir(new Meta.Children {
-    ["company"] =
-      Meta.IndexedDir(Company, new Meta.Children {
-        ["logs"] = Meta.Table(log)
-      })
-
-    ["products"] = Meta.Table(product)
-
-    ["lots"] = Meta.Collection(Meta.Index(lot))
-
-    ["archive"] =
-      Meta.Dir(new Meta.Children {
-        ["discontinued-products"] = Meta.Table(product)
-        ["recalled-products"] = Meta.Table(product)
-        ["by-year"] =
-          Meta.Dir(new Meta.Children {
-            ["2024"] = Meta.Table(product)
-            ["2025"] = Meta.Table(product)
-          })
-      })
-  })
-
+// Tree: shape only.
+graph = new Meta.Dir { children {
+  ["company"] = (company) { children { ["logs"] = logs } }
+  ["products"] = products
+  ["lots"] = new Meta.Collection { entry = lot }
+  ["archive"] = new Meta.Dir { children {
+    ["discontinued-products"] = products
+    ["recalled-products"] = products
+    ["by-year"] = new Meta.Dir { children {
+      ["2024"] = products
+      ["2025"] = products
+    } }
+  } }
+} }

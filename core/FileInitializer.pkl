@@ -1,5 +1,5 @@
 /// Creates one file, `<path>.pkl`. Amend in its own file and add it to
-/// a Table node's `Meta.Entry`.
+/// a Table's `entryInitializers`.
 module bark.FileInitializer
 
 extends "sys/InitializerBase.pkl"

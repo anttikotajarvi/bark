@@ -1,5 +1,5 @@
 /// Creates a directory, `<path>/`. Amend in its own file and add it to
-/// a Index node's `Meta.Entry`.
+/// a node's `initializers`.
 module bark.DirInitializer
 
 extends "sys/InitializerBase.pkl"

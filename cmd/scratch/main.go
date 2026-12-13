@@ -259,6 +259,16 @@ func Add(ctx context.Context, s *session, name string, target QueryPath) ([]stri
 			return nil, err
 		}
 	}
+
+	// A node is its directory, even when no file went in it.
+	if !info.IsFile {
+		if err := s.root.MkdirAll(info.FilePath, 0o755); err != nil {
+			return nil, err
+		}
+		if len(paths) == 0 {
+			return []string{info.FilePath + "/"}, nil
+		}
+	}
 	return paths, nil
 }
 
