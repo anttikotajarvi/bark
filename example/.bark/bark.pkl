@@ -17,25 +17,48 @@ config {
   coreRoot = "@bark/"
 }
 
+local product = new Meta.Entry {
+  schema = Product
+  initializers {
+    ["default"] = import("initializers/NewProduct.pkl")
+    ["empty"] = import("initializers/EmptyProduct.pkl")
+  }
+}
+
+local log = new Meta.Entry {
+  schema = Log
+  initializers {
+    ["default"] = import("initializers/NewLog.pkl")
+  }
+}
+
+local lot = new Meta.Entry {
+  schema = Lot
+  initializers {
+    ["default"] = import("initializers/NewLot.pkl")
+  }
+}
+
 graph =
   Meta.Dir(new Meta.Children {
     ["company"] =
       Meta.IndexedDir(Company, new Meta.Children {
-        ["logs"] = Meta.Table(Log)
+        ["logs"] = Meta.Table(log)
       })
 
-    ["products"] = Meta.Table(Product)
+    ["products"] = Meta.Table(product)
 
-    ["lots"] = Meta.Collection(Meta.Index(Lot))
+    ["lots"] = Meta.Collection(Meta.Index(lot))
 
     ["archive"] =
       Meta.Dir(new Meta.Children {
-        ["discontinued-products"] = Meta.Table(Product)
-        ["recalled-products"] = Meta.Table(Product)
+        ["discontinued-products"] = Meta.Table(product)
+        ["recalled-products"] = Meta.Table(product)
         ["by-year"] =
           Meta.Dir(new Meta.Children {
-            ["2024"] = Meta.Table(Product)
-            ["2025"] = Meta.Table(Product)
+            ["2024"] = Meta.Table(product)
+            ["2025"] = Meta.Table(product)
           })
       })
   })
+

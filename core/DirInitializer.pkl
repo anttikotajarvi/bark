@@ -1,0 +1,10 @@
+/// Creates a directory, `<path>/`. Amend in its own file and add it to
+/// a Index node's `Meta.Entry`.
+module bark.DirInitializer
+
+extends "sys/InitializerBase.pkl"
+
+relRoot = "../".repeat(path.split("/").length)
+
+/// Files to create, keyed by path relative to `<path>/`.
+files: Mapping<String, FileOutput>

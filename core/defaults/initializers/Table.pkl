@@ -1,0 +1,11 @@
+/// Core default for a Table: a directory whose `schema.pkl` amends the table's schema.
+amends "../../DirInitializer.pkl"
+
+files {
+  ["schema.pkl"] {
+    text = """
+      amends "\(module.schemaImport)"
+
+      """
+  }
+}

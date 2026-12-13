@@ -2,6 +2,9 @@ module bark.sys.graphModel
 
 import "pkl:reflect"
 import "generic.pkl"
+import "../FileInitializer.pkl"
+import "../DirInitializer.pkl"
+import "constants.pkl"
 
 /// A schema module the graph refers to. Only its URI leaves Pkl.
 class Schema {
@@ -14,7 +17,10 @@ class Schema {
 /// Wraps an imported schema module.
 function schemaOf(schemaModule: Module): Schema = new Schema { mod = schemaModule }
 
-abstract class AnyNode
+abstract class AnyNode {
+  /// Initializers that create the node's directory, `<path>/`, by name.
+  hidden initializers: Mapping<String, DirInitializer> = new {}
+}
 
 typealias Children = Mapping<generic.PosixDirName, AnyNode>
 typealias Graph = AnyNode
@@ -25,6 +31,13 @@ class DirNode extends AnyNode {
 
 class TableNode extends AnyNode {
   _schema: Schema
+  initializers {
+    [constants.DEFAULT_INITIALIZER] = import("../defaults/initializers/Table.pkl")
+  }
+  /// Initializers that create an entry, `<path>.pkl`, by name.
+  hidden entryInitializers: Mapping<String, FileInitializer> = new {
+    [constants.DEFAULT_INITIALIZER] = import("../defaults/initializers/TableEntry.pkl")
+  }
 }
 
 class CollectionNode extends AnyNode {
@@ -34,4 +47,26 @@ class CollectionNode extends AnyNode {
 class IndexNode extends AnyNode {
   _schema: Schema
   _nodes: Children = new Children {}
+  initializers {
+    [constants.DEFAULT_INITIALIZER] = import("../defaults/initializers/Index.pkl")
+  }
 }
+
+/// The node at the given path segments, or null if the graph declares none.
+/// Table entries are not nodes, so they yield null; see `cli/pathResolver.pkl`.
+function getNode(graph: AnyNode, segments: List<String>): AnyNode? =
+  if (segments.isEmpty)
+    graph
+  else if (graph is CollectionNode)
+    getNode(graph._entryNode, segments.drop(1))
+  else if (graph is DirNode)
+    getChild(graph._nodes, segments)
+  else if (graph is IndexNode)
+    getChild(graph._nodes, segments)
+  else
+    null
+
+local function getChild(children: Children, segments: List<String>): AnyNode? =
+  let (child = children.getOrNull(segments.first))
+    if (child == null) null
+    else getNode(child, segments.drop(1))

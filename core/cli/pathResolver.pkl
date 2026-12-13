@@ -1,0 +1,69 @@
+/// Resolves a repo-relative path against the graph. Called by the CLI and by other
+/// `cli` modules. The path does not need to exist on disk.
+///
+/// Graph declaration              Path          File path        File  Schema
+/// ───────────────────────────────────────────────────────────────────────────
+/// Table(Product)                 products      products         no    Product
+/// Table(Product)                 products/P1   products/P1.pkl  yes   Product
+/// Collection(Index(Product))     lots          lots             no    null
+/// Collection(Index(Product))     lots/L1       lots/L1          no    Product
+/// Dir(...)                       business      business         no    null
+/// Undeclared                     other         (null result)
+module bark.cli.pathResolver
+
+import "../FileInitializer.pkl"
+import "../DirInitializer.pkl"
+import "../sys/graphModel.pkl"
+
+/// A path in the graph, as the user names it: "products/P1", "lots/L1". Not a path on
+/// disk: a Table entry's file is the QueryPath plus ".pkl".
+typealias QueryPath = String
+
+/// Where a declared path lands.
+class PathInfo {
+  /// Where it lands on disk, e.g. "products/P1.pkl" or "lots/L1".
+  filePath: String
+  /// A Table entry (a file), not a node (a directory).
+  isFile: Boolean
+  /// The schema new content conforms to; null for Dir and Collection.
+  schema: graphModel.Schema?
+  /// Initializers that create it, by name.
+  hidden initializers: Mapping<String, FileInitializer | DirInitializer>
+  initializerNames: List<String> = initializers.keys.toList()
+}
+
+/// What `path`, repo-relative, is in `graph`; null if the graph declares nothing there.
+function resolvePath(graph: graphModel.AnyNode, path: QueryPath): PathInfo? =
+  let (segments = pathSegments(path))
+  let (found = graphModel.getNode(graph, segments))
+  let (parent = if (segments.isEmpty) null else graphModel.getNode(graph, segments.dropLast(1)))
+  let (p = path)
+    if (found != null)
+      new PathInfo {
+        filePath = p
+        isFile = false
+        schema = if (found is graphModel.TableNode || found is graphModel.IndexNode) found._schema else null
+        initializers = found.initializers
+      }
+    else if (parent is graphModel.TableNode)
+      new PathInfo {
+        filePath = "\(p).pkl"
+        isFile = true
+        schema = parent._schema
+        initializers = parent.entryInitializers
+      }
+    else null
+
+local function pathSegments(path: String): List<String> =
+  if (path.isEmpty || path == ".")
+    List()
+  else
+    let (parts = path.split("/"))
+      if (
+        path.startsWith("/") ||
+        path.contains("\\") ||
+        parts.any((p) -> p.isEmpty || p == "." || p == "..")
+      )
+        throw("Invalid graph path: '\(path)'")
+      else
+        parts

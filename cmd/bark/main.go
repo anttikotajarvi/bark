@@ -1,5 +1,5 @@
 // Command bark runs the bark pipeline by driving the bark-core Pkl package
-// through `pkl server`. See cli-revision.md.
+// through `pkl server`. See docs/005-cli-revision.md.
 package main
 
 import (

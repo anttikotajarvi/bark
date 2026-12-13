@@ -3,7 +3,7 @@ amends "@bark/Context.pkl"
 import "@bark/Meta.pkl" as Meta
 
 // Every Pkl file in the data repo. Narrow this glob to scope what bark can see.
-imports = rooted(import*("../**.pkl"), "../")
+imports = import*("../**.pkl")
 
 readFile = (path) -> read?("../\(path)")
 

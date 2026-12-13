@@ -1,0 +1,19 @@
+// A lot directory, `lots/L<n>/`. The receipt is left for the user to add.
+amends "@bark/DirInitializer.pkl"
+
+files {
+  ["index-schema.pkl"] {
+    text = """
+      amends "\(module.relRoot).bark/schemas/Lot.pkl"
+
+      """
+  }
+  ["index.pkl"] {
+    text = """
+      amends "index-schema.pkl"
+
+      lotNum = \(module.name.drop(1))
+
+      """
+  }
+}

@@ -1,0 +1,9 @@
+// A product entry that only amends the schema.
+amends "@bark/FileInitializer.pkl"
+
+text = """
+  amends "\(module.relRoot).bark/schemas/Product.pkl"
+
+  id = "\(module.name)"
+
+  """

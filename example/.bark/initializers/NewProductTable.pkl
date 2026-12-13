@@ -1,0 +1,11 @@
+// A product table: its `schema.pkl`, which entries amend.
+amends "@bark/DirInitializer.pkl"
+
+files {
+  ["schema.pkl"] {
+    text = """
+      amends "\(module.relRoot).bark/schemas/Product.pkl"
+
+      """
+  }
+}

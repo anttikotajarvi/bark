@@ -43,16 +43,26 @@ func open(ctx context.Context, barkfile string) (*session, error) {
 		return nil, err
 	}
 
+	proj, err := pkl.LoadProject(ctx, filepath.Join(root.Name(), "PklProject"))
+	if err != nil {
+		root.Close()
+		return nil, err
+	}
+
 	s := &session{root: root, barkfile: pkl.FileSource(barkfile)}
-	s.ev, err = pkl.NewProjectEvaluator(
+	s.ev, err = pkl.NewEvaluator(
 		ctx,
-		&url.URL{
-			Scheme: "file",
-			Path:   root.Name() + "/"},
 		pkl.PreconfiguredOptions,
-		//shows trace() output
+		pkl.WithProject(proj),
 		func(o *pkl.EvaluatorOptions) {
-			o.Logger = pkl.StderrLogger
+			// WithProject skips modulePath; entries are relative to the project.
+			for _, p := range proj.EvaluatorSettings.ModulePath {
+				if !filepath.IsAbs(p) {
+					p = filepath.Join(root.Name(), p)
+				}
+				o.ModulePaths = append(o.ModulePaths, p)
+			}
+			o.Logger = pkl.StderrLogger // shows trace() output
 		})
 	if err != nil {
 		root.Close()
@@ -73,7 +83,9 @@ func (s *session) Close() error {
 // setVirtualDir sets where generated modules go. A real file there could
 // answer an import meant for a generated module.
 func (s *session) setVirtualDir(dir string) error {
-	if _, err := fs.Stat(s.FS(), dir); !errors.Is(err, fs.ErrNotExist) {
+	if ok, err := exists(s.FS(), dir); err != nil {
+		return err
+	} else if ok {
 		return fmt.Errorf("%s must not exist: bark uses it for in-memory modules", dir)
 	}
 	s.virtualDir = dir
@@ -107,11 +119,153 @@ func (s *session) load(ctx context.Context, name, contents string) error {
 	return s.eval(ctx, s.module(name, contents), "0", &discard)
 }
 
-func main() {
-	barkfile := "example/" + barkfilePath
-	if len(os.Args) > 1 {
-		barkfile = os.Args[1]
+// QueryPath is a path in the graph, as the user names it: "products/P1", "lots/L1".
+// Not a path on disk: a Table entry's file is the QueryPath plus ".pkl".
+type QueryPath string
+
+func logicalParent(path QueryPath) QueryPath {
+	return QueryPath(filepath.Dir(filepath.Clean(string(path))))
+}
+
+type fileOut string
+type plan struct {
+	files map[string]fileOut
+}
+type runInit func(target QueryPath, name string) (map[string]fileOut, error)
+
+func initGather(fs fs.FS, init runInit, iName string, target QueryPath, p *plan) error {
+	// Terminate self
+	if target == "." {
+		return nil
 	}
+	exists, err := exists(fs, string(target)) // ancestors are nodes: their QueryPath is their path on disk
+	if err != nil {
+		return err
+	}
+	if exists {
+		return nil
+	}
+
+	// Gather up
+	// - only the top most initializer can be specified by name, so fallback to default
+	if err := initGather(fs, init, "default", logicalParent(target), p); err != nil {
+		return err
+	}
+
+	// Initilize self
+	files, err := init(target, iName)
+	if err != nil {
+		return err
+	}
+	// This overwrites duplicate entries.
+	// Due to the order of recursion, the lower initializers output overwrites the
+	// parents output. This seems reasonable.
+	maps.Copy(p.files, files)
+	return nil
+}
+
+type pathInfo struct {
+	FilePath         string   `pkl:"filePath"`
+	IsFile           bool     `pkl:"isFile"`
+	InitializerNames []string `pkl:"initializerNames"`
+}
+
+// Add runs initializer name for target, a repo-relative path, and writes its files.
+// Nothing is written unless every file can be.
+func Add(ctx context.Context, s *session, name string, target QueryPath) ([]string, error) {
+	// TODO: Wrong place for this.
+	if !filepath.IsLocal(string(target)) || strings.HasSuffix(string(target), ".pkl") {
+		return nil, fmt.Errorf("%s: want a repo-relative path without .pkl", target)
+	}
+
+	bf, err := loadBarkfile(ctx, s)
+	if err != nil {
+		return nil, err
+	}
+
+	var info *pathInfo
+	{
+		mod := s.module("resolve.pkl", fmt.Sprintf(`
+	import %s as barkfile
+	import "%scli/pathResolver.pkl"
+	`, pklString(s.importPath(barkfilePath)), bf.Config.CoreRoot))
+		expr := fmt.Sprintf("pathResolver.resolvePath(barkfile.graph, %s)", pklString(string(target)))
+		if err := s.eval(ctx, mod, expr, &info); err != nil {
+			return nil, err
+		}
+	}
+
+	// i.e. target not in graph
+	if info == nil {
+		return nil, fmt.Errorf("TODO: target (%s) not in graph ", target)
+	}
+
+	// check if target already exists
+	targetExists, err := exists(s.FS(), info.FilePath)
+	if err != nil {
+		return nil, err
+	}
+	if targetExists {
+		return nil, fmt.Errorf("TODO: target exists")
+	}
+
+	var run runInit = func(target QueryPath, name string) (map[string]fileOut, error) {
+		// repo-relative path -> text; none means an empty directory.
+		// pkl-go can't decode into a named string type, so decode plain strings.
+		var raw map[string]string
+
+		mod := s.module("add.pkl", fmt.Sprintf(`
+		import %s as barkfile
+		import "%scli/initialize.pkl"
+		`, pklString(s.importPath(barkfilePath)), bf.Config.CoreRoot))
+		expr := fmt.Sprintf("initialize.initialize(barkfile, %s, %s)", pklString(filepath.ToSlash(string(target))), pklString(name))
+
+		if err := s.eval(ctx, mod, expr, &raw); err != nil {
+			return nil, err
+		}
+
+		files := make(map[string]fileOut, len(raw))
+		for p, text := range raw {
+			files[p] = fileOut(text)
+		}
+		return files, nil
+	}
+
+	writePlan := plan{files: map[string]fileOut{}}
+	{
+		err := initGather(s.FS(), run, name, target, &writePlan)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	paths := slices.Sorted(maps.Keys(writePlan.files))
+
+	// Catch bad output files
+	for _, p := range paths {
+		if !filepath.IsLocal(p) {
+			return nil, fmt.Errorf("initializer %s: %s is outside the repo", name, p)
+		}
+		if ok, err := exists(s.FS(), p); err != nil {
+			return nil, err
+		} else if ok {
+			return nil, fmt.Errorf("initializer %s: %s already exists", name, p)
+		}
+	}
+
+	for _, p := range paths {
+		fmt.Printf("p: %s \n", p)
+		if err := writeNew(s.root, p, string(writePlan.files[p])); err != nil {
+			return nil, err
+		}
+	}
+	return paths, nil
+}
+
+func main() {
+
+	barkfile := "example/" + barkfilePath
+
 	ctx := context.Background()
 	s, err := open(ctx, barkfile)
 	if err != nil {
@@ -119,17 +273,42 @@ func main() {
 		os.Exit(1)
 	}
 
-	out, err := FullProject(ctx, s)
-	if err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		os.Exit(1)
+	var command string
+	if len(os.Args) >= 2 {
+		command = os.Args[1]
 	}
-	js, err := json.MarshalIndent(out, "", "  ")
-	if err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		os.Exit(1)
+	switch command {
+	case "add":
+		if len(os.Args) != 4 {
+			fmt.Fprintln(os.Stderr, "usage: add <initializer> <path>")
+			os.Exit(2)
+		}
+		created, err := Add(ctx, s, os.Args[2], QueryPath(os.Args[3]))
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		for _, p := range created {
+			fmt.Println("created", p)
+		}
+
+	default:
+		out, err := FullProject(ctx, s)
+
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+
+		js, err := json.MarshalIndent(out, "", "  ")
+
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+
+		fmt.Println(string(js))
 	}
-	fmt.Println(string(js))
 }
 
 // FullProject preprocesses, generates the output module and evaluates it one
@@ -250,11 +429,20 @@ func (s *session) importPath(p string) string {
 // schemaImportPath is importPath for a schema URI. Schemas outside the repo,
 // such as ones from a package, keep their URI.
 func (s *session) schemaImportPath(uri string) string {
+	p := s.repoPath(uri)
+	if p == uri {
+		return uri
+	}
+	return s.importPath(p)
+}
+
+// repoPath is uri repo-relative, or uri itself if it is outside the repo.
+func (s *session) repoPath(uri string) string {
 	u, err := url.Parse(uri)
 	if err != nil || u.Scheme != "file" || !strings.HasPrefix(u.Path, s.root.Name()+"/") {
 		return uri
 	}
-	return s.importPath(strings.TrimPrefix(u.Path, s.root.Name()+"/"))
+	return strings.TrimPrefix(u.Path, s.root.Name()+"/")
 }
 
 type Manifest struct {

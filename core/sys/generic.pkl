@@ -5,3 +5,13 @@ typealias PosixDirName = String(
   !isEmpty
 )
 typealias PosixFileName = PosixDirName
+
+/// Import path from repo-relative file `from` to repo-relative file `to`.
+function relativePath(from: String, to: String): String =
+  let (fromDirs = segments(from).dropLast(1))
+  let (toSegs = segments(to))
+  let (shared = fromDirs.zip(toSegs.dropLast(1)).takeWhile((p) -> p.first == p.second).length)
+    "../".repeat(fromDirs.length - shared) + toSegs.drop(shared).join("/")
+
+local function segments(path: String): List<String> =
+  path.split("/").filter((s) -> s != "" && s != ".")

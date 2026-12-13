@@ -1,0 +1,11 @@
+/// Core default for an Index: a directory whose index file amends the schema.
+amends "../../DirInitializer.pkl"
+
+files {
+  [constants.indexFilename] {
+    text = """
+      amends "\(module.schemaImport)"
+
+      """
+  }
+}

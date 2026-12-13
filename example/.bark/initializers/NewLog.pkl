@@ -1,0 +1,10 @@
+// A log entry with empty fields to fill in.
+amends "@bark/FileInitializer.pkl"
+
+text = """
+  amends "\(module.relRoot).bark/schemas/Log.pkl"
+
+  type = "note"
+  msg = ""
+
+  """

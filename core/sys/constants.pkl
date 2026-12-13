@@ -2,3 +2,6 @@ module bark.sys.constants
 
 const MANIFEST_MARKER = "manifest"
 const BARKFILE_MARKER = "barkfile"
+
+/// Initializer `bark add` runs when no name is given.
+const DEFAULT_INITIALIZER = "default"

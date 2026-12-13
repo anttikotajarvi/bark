@@ -1,0 +1,41 @@
+/// `bark add`: runs the initializer that creates a path. Called by the CLI, not by users.
+module bark.cli.initialize
+
+import "pkl:reflect"
+import "../Barkfile.pkl"
+import "../FileInitializer.pkl"
+import "../DirInitializer.pkl"
+import "../sys/constants.pkl" as sys
+import "pathResolver.pkl"
+
+/// Runs initializer `name` for `targetPath`, repo-relative, in `barkfile`'s graph. A path
+/// that ends on a node creates the node; one inside a Table creates an entry. Returns file
+/// text keyed by repo-relative path; no files means an empty directory.
+/// Without a `"default"`, the default is an empty file or an empty directory.
+function initialize(barkfile: Barkfile, targetPath: pathResolver.QueryPath, name: String): Mapping<String, String> =
+  let (info = pathResolver.resolvePath(barkfile.graph, targetPath))
+  let (init = info?.initializers?.getOrNull(name))
+    if (info == null)
+      throw("`\(targetPath)` is not in the graph")
+    else if (init == null && name == sys.DEFAULT_INITIALIZER)
+      if (info.isFile) new Mapping { [info.filePath] = "" } else new Mapping {}
+    else if (init == null)
+      throw("`\(targetPath)` has no initializer `\(name)`; it offers: \(if (info.initializers.isEmpty) "nothing" else info.initializerNames.join(", "))")
+    else
+      let (c = barkfile.constants)
+      let (schema = if (info.schema == null) "" else repoPath(barkfile, info.schema.uri))
+      let (filled = (init) {
+        path = targetPath
+        schemaPath = schema
+        constants = c
+      })
+        if (filled is FileInitializer)
+          new Mapping { [info.filePath] = filled.text }
+        else
+          new Mapping { for (key, file in (filled as DirInitializer).files) { ["\(info.filePath)/\(key)"] = file.text } }
+
+/// Repo-relative path of `uri`, or `uri` itself if outside the repo. The barkfile is
+/// always `.bark/bark.pkl`.
+local function repoPath(barkfile: Barkfile, uri: String): String =
+  let (root = reflect.Module(barkfile).uri.replaceLast(".bark/bark.pkl", ""))
+    if (uri.startsWith(root)) uri.drop(root.length) else uri

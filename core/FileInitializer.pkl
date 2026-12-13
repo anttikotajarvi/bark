@@ -1,0 +1,10 @@
+/// Creates one file, `<path>.pkl`. Amend in its own file and add it to
+/// a Table node's `Meta.Entry`.
+module bark.FileInitializer
+
+extends "sys/InitializerBase.pkl"
+
+relRoot = "../".repeat(path.split("/").length - 1)
+
+/// Text of `<path>.pkl`.
+text: String

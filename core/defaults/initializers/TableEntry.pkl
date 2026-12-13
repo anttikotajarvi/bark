@@ -1,0 +1,7 @@
+/// Core default for a Table entry: a file that amends the table's `schema.pkl`.
+amends "../../FileInitializer.pkl"
+
+text = """
+  amends "schema.pkl"
+
+  """
