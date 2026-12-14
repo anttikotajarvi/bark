@@ -1,0 +1,12 @@
+/// Builds hook commands for `bark-hook:` reads. Called by the CLI.
+module bark.cli.hookCommand
+
+import "pkl:json"
+import "../Barkfile.pkl"
+import "../Hooks.pkl"
+
+/// The command for hook `name`; `args` is the read's base64 JSON array.
+function hookCommand(barkfile: Barkfile, name: String, args: String): Hooks.Command =
+  let (hook = barkfile.hooks.getOrNull(name) ?? throw("No hook `\(name)` in the barkfile's hooks"))
+  let (values = (new json.Parser {}.parse(args.base64Decoded) as Listing).toList())
+    hook.command.applyToList(values) as Hooks.Command

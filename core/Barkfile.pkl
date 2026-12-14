@@ -6,6 +6,7 @@ module bark.Barkfile
 import "Config.pkl"
 import "Constants.pkl"
 import "Meta.pkl"
+import "Hooks.pkl"
 import "sys/postprocess.pkl"
 import "sys/constants.pkl" as sys
 import "defaults/checks.pkl" as defaultChecks
@@ -36,6 +37,9 @@ config: Config = Config
 
 /// Names that define the repo layout. Override in a `constants { ... }` block.
 constants: Constants = Constants
+
+/// User commands Pkl may call through `Hooks.text` and `Hooks.json`, by name.
+hooks: Mapping<Hooks.HookName, Hooks.Hook> = new {}
 
 /// Checks run on the projection. To drop some, assign `new Mapping { ... }`.
 hidden checks: Mapping<String, postprocess.Check> = new {

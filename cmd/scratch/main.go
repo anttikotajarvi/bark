@@ -26,8 +26,15 @@ type session struct {
 	ev       pkl.Evaluator
 	root     *os.Root // the data repo root
 	barkfile *pkl.ModuleSource
+	hooks    *barkHook
 	// virtualDir holds generated modules, repo-relative. Set from the barkfile.
 	virtualDir string
+	coreRoot   string // set from the barkfile
+
+	// side builds hook commands, started lazily; ev is blocked during a read.
+	sideOpts    []func(*pkl.EvaluatorOptions)
+	sideManager pkl.EvaluatorManager
+	side        pkl.Evaluator
 }
 
 func initBarkStd() barkStd {
@@ -57,8 +64,8 @@ func open(ctx context.Context, barkfile string) (*session, error) {
 	}
 
 	s := &session{root: root, barkfile: pkl.FileSource(barkfile)}
-	s.ev, err = pkl.NewEvaluator(
-		ctx,
+	s.hooks = &barkHook{dir: root.Name(), build: s.hookCommand}
+	s.sideOpts = []func(*pkl.EvaluatorOptions){
 		pkl.PreconfiguredOptions,
 		pkl.WithProject(proj),
 		pkl.WithResourceReader(initBarkStd()),
@@ -71,7 +78,9 @@ func open(ctx context.Context, barkfile string) (*session, error) {
 				o.ModulePaths = append(o.ModulePaths, p)
 			}
 			o.Logger = pkl.StderrLogger // shows trace() output
-		})
+		},
+	}
+	s.ev, err = pkl.NewEvaluator(ctx, append(s.sideOpts, pkl.WithResourceReader(s.hooks))...)
 	if err != nil {
 		root.Close()
 		return nil, err
@@ -85,7 +94,32 @@ func (s *session) FS() fs.FS {
 
 func (s *session) Close() error {
 	s.root.Close()
+	if s.sideManager != nil {
+		s.sideManager.Close()
+	}
 	return s.ev.Close()
+}
+
+// hookCommand builds the command for a bark-hook: read in the side evaluator.
+func (s *session) hookCommand(name, args string) (hookCommand, error) {
+	ctx := context.Background()
+	if s.side == nil {
+		m := pkl.NewEvaluatorManager()
+		ev, err := m.NewEvaluator(ctx, s.sideOpts...)
+		if err != nil {
+			m.Close()
+			return hookCommand{}, err
+		}
+		s.sideManager, s.side = m, ev
+	}
+	mod := s.module("hook.pkl", fmt.Sprintf(`
+	import %s as barkfile
+	import "%scli/hookCommand.pkl"
+	`, pklString(s.importPath(barkfilePath)), s.coreRoot))
+	expr := fmt.Sprintf("hookCommand.hookCommand(barkfile, %s, %s)", pklString(name), pklString(args))
+	var cmd hookCommand
+	err := s.side.EvaluateExpression(ctx, mod, expr, &cmd)
+	return cmd, err
 }
 
 // setVirtualDir sets where generated modules go. A real file there could
@@ -568,6 +602,7 @@ type barkfile struct {
 	Files     []string // repo-relative
 	Config    config
 	Constants constants
+	Hooks     map[string]hookDecl
 }
 
 type config struct {
@@ -593,11 +628,14 @@ func loadBarkfile(ctx context.Context, s *session) (barkfile, error) {
 		"constants.indexFilename":  &bf.Constants.IndexFilename,
 		"constants.manifestSuffix": &bf.Constants.ManifestSuffix,
 		"constants.virtualDir":     &bf.Constants.VirtualDir,
+		"hooks":                    &bf.Hooks,
 	} {
 		if err := s.eval(ctx, s.barkfile, expr, out); err != nil {
 			return barkfile{}, err
 		}
 	}
+	s.hooks.decls = bf.Hooks
+	s.coreRoot = bf.Config.CoreRoot
 	return bf, s.setVirtualDir(bf.Constants.VirtualDir)
 }
 

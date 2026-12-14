@@ -4,6 +4,7 @@
 amends "@bark/Barkfile.pkl"
 
 import "@bark/Meta.pkl" as Meta
+import "@bark/Hooks.pkl"
 import "schemas/Company.pkl"
 import "schemas/Log.pkl"
 import "schemas/Lot.pkl"
@@ -15,6 +16,17 @@ imports = without(import*("../**.pkl"), List(".bark"))
 config {
   // How generated files refer to the core: through this project's `bark` dependency.
   coreRoot = "@bark/"
+}
+
+// Commands Pkl may call through `@bark/Hooks.pkl`. Run from the repo root.
+hooks {
+  ["FetchProduct"] {
+    command = (id, minStock) -> new Hooks.Command {
+      argv { "python3"; ".bark/hooks/fetch_product.py"; "--id=\(id)"; "--min-stock=\(minStock)" }
+    }
+    fingerprintDeps { ".bark/hooks/fetch_product.py" }
+    timeout = 10.s
+  }
 }
 
 // Nodes: what each place holds and how it starts.
@@ -30,6 +42,7 @@ local products = new Meta.Table {
   entryInitializers {
     ["default"] = import("initializers/NewProduct.pkl")
     ["empty"] = import("initializers/EmptyProduct.pkl")
+    ["fetched"] = import("initializers/FetchedProduct.pkl")
   }
 }
 

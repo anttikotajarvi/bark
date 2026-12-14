@@ -1,0 +1,37 @@
+/// Hooks: user commands declared in the barkfile and called from Pkl by name.
+module bark.Hooks
+
+import "pkl:json"
+
+typealias HookName = String(matches(Regex("[A-Za-z0-9_-]+")))
+
+/// What a hook runs for one call, from the repo root; stdout is the result.
+class Command {
+  argv: Listing<String>(!isEmpty)
+  env: Mapping<String, String> = new {}
+  /// Null gives an empty stdin.
+  stdin: String? = null
+}
+
+/// A command the CLI may run, once approved.
+class Hook {
+  /// Call args to command, applied with `applyToList` in the CLI's evaluator.
+  hidden command: Function<Command>
+
+  /// Repo-relative files whose contents are part of the approval.
+  fingerprintDeps: Listing<String> = new {}
+
+  /// Kills the command after this long.
+  timeout: Duration
+}
+
+/// Calls hook `name` with `args` and returns its stdout.
+function text(name: HookName, args: List<Any>): String = read(uri(name, args)).text
+
+/// Calls hook `name` with `args` and parses its stdout as JSON.
+function json(name: HookName, args: List<Any>): json.Value =
+  new json.Parser { useMapping = true }.parse(read(uri(name, args)))
+
+/// `bark-hook:<name>?<base64 JSON array of args>`.
+function uri(name: HookName, args: List<Any>): String =
+  "bark-hook:\(name)?\(new JsonRenderer { indent = "" }.renderValue(args).base64)"

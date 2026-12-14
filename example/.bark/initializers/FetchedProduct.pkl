@@ -1,0 +1,16 @@
+// A product entry filled from the FetchProduct hook.
+amends "@bark/FileInitializer.pkl"
+
+import "@bark/Hooks.pkl"
+
+local info = Hooks.json("FetchProduct", List(module.name, 1)) as Mapping
+local pcf = new PcfRenderer {}
+
+text = """
+  amends "\(module.relRoot).bark/schemas/Product.pkl"
+
+  id = \(pcf.renderValue(module.name))
+  description = \(pcf.renderValue(info["description"]))
+  stock_qty = \(info["stock_qty"])
+
+  """
