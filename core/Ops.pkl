@@ -1,0 +1,17 @@
+/// Bark operations as data: what scripts return and what `bark apply` reads.
+/// Rendered as JSON for the CLI.
+module bark.Ops
+
+/// Any operation. A union, so new kinds slot in.
+typealias Op = Add
+
+/// Creates `path` by running one of its initializers.
+class Add {
+  fixed op = "add"
+  /// Repo-relative graph path, e.g. "products/P1"; no ".pkl".
+  path: String
+  initializer: String = "default"
+}
+
+/// Pkl has no optional parameters: amend the result to set `initializer`.
+function add(target: String): Add = new Add { path = target }

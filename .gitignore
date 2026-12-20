@@ -3,3 +3,4 @@ PklProject.deps.json
 **/.bark/output/
 tests/.work/
 /bark
+/.build/
