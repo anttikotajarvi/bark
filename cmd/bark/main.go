@@ -5,7 +5,7 @@ import "os"
 
 func main() {
 	var f flags
-	if err := newRootCmd(&f).Execute(); err != nil {
+	if err := new_BARK_cmd(&f).Execute(); err != nil {
 		os.Exit(report(os.Stderr, err, f))
 	}
 }

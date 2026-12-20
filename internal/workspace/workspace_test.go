@@ -1,4 +1,4 @@
-package repo
+package workspace
 
 import (
 	"os"
@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-func TestFindRepo(t *testing.T) {
+func TestFindWorkspace(t *testing.T) {
 	root := t.TempDir()
 	deep := filepath.Join(root, "products", "sub")
 	if err := os.MkdirAll(deep, 0o755); err != nil {

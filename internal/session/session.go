@@ -14,9 +14,9 @@ import (
 
 	"github.com/apple/pkl-go/pkl"
 
-	"github.com/anttikotajarvi/bark/cmd/bark/hooks"
-	"github.com/anttikotajarvi/bark/cmd/bark/repo"
-	"github.com/anttikotajarvi/bark/cmd/bark/std"
+	"github.com/anttikotajarvi/bark/internal/hooks"
+	"github.com/anttikotajarvi/bark/internal/std"
+	"github.com/anttikotajarvi/bark/internal/workspace"
 )
 
 // Session is one bark run against one data repo.
@@ -49,7 +49,7 @@ func Open(ctx context.Context, root string) (*Session, error) {
 		return nil, err
 	}
 
-	s := &Session{root: r, barkfile: pkl.FileSource(filepath.Join(r.Name(), filepath.FromSlash(repo.BarkfilePath)))}
+	s := &Session{root: r, barkfile: pkl.FileSource(filepath.Join(r.Name(), filepath.FromSlash(workspace.BarkfilePath)))}
 	s.sideOpts = []func(*pkl.EvaluatorOptions){
 		pkl.PreconfiguredOptions,
 		pkl.WithProject(proj),

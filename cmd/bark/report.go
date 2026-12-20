@@ -8,7 +8,7 @@ import (
 
 	"github.com/apple/pkl-go/pkl"
 
-	"github.com/anttikotajarvi/bark/cmd/bark/barkerr"
+	"github.com/anttikotajarvi/bark/internal/barkerr"
 )
 
 // Exit codes.

@@ -5,7 +5,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/anttikotajarvi/bark/cmd/bark/repo"
+	"github.com/anttikotajarvi/bark/internal/workspace"
 )
 
 // flags are the persistent flags every command sees.
@@ -35,7 +35,7 @@ func new_ROOT_cmd() *cobra.Command {
 		Short: "Print the data repo root",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			r, err := repo.FromCwd()
+			r, err := workspace.FromCwd()
 			if err != nil {
 				return err
 			}

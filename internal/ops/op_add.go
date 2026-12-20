@@ -4,8 +4,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/anttikotajarvi/bark/cmd/bark/barkerr"
-	gm "github.com/anttikotajarvi/bark/cmd/bark/graphmodel"
+	"github.com/anttikotajarvi/bark/internal/barkerr"
+	gm "github.com/anttikotajarvi/bark/internal/graphmodel"
 )
 
 // AddOp creates Path by running one of its initializers.
