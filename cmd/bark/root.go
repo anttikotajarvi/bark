@@ -15,7 +15,7 @@ type flags struct {
 	ran     bool // set once the command line is accepted, so usage errors can be told apart
 }
 
-func newRootCmd(f *flags) *cobra.Command {
+func new_BARK_cmd(f *flags) *cobra.Command {
 	root := &cobra.Command{
 		Use:              "bark",
 		Short:            "Work with a bark data repo",
@@ -25,12 +25,11 @@ func newRootCmd(f *flags) *cobra.Command {
 	}
 	root.PersistentFlags().BoolVar(&f.noHooks, "no-hooks", false, "fail any hook read, for a reproducible run")
 	root.PersistentFlags().BoolVarP(&f.verbose, "verbose", "v", false, "show error context and causes")
-	root.AddCommand(newRootDirCmd())
+	root.AddCommand(new_ROOT_cmd())
 	return root
 }
 
-// newRootDirCmd prints the data repo root, like `git rev-parse --show-toplevel`.
-func newRootDirCmd() *cobra.Command {
+func new_ROOT_cmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "root",
 		Short: "Print the data repo root",

@@ -6,10 +6,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"path/filepath"
-	"strings"
-
-	gm "github.com/anttikotajarvi/bark/cmd/bark/graphmodel"
 )
 
 type kind string
@@ -24,23 +20,6 @@ type Op interface {
 // head is the discriminator every kind embeds.
 type head struct {
 	Op kind `json:"op"`
-}
-
-// AddOp creates Path by running one of its initializers.
-type AddOp struct {
-	head
-	Path        gm.QueryPath `json:"path"`
-	Initializer string       `json:"initializer"`
-}
-
-func (o *AddOp) validate() error {
-	if !filepath.IsLocal(string(o.Path)) || strings.HasSuffix(string(o.Path), ".pkl") {
-		return fmt.Errorf("%s: want a repo-relative path without .pkl", o.Path)
-	}
-	if o.Initializer == "" {
-		return fmt.Errorf("%s: empty initializer", o.Path)
-	}
-	return nil
 }
 
 // Decode reads a JSON list of ops, as `bark apply -` and scripts give them.
