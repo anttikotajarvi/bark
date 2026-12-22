@@ -6,6 +6,3 @@ indexFilename: String(endsWith(".pkl")) = "index.pkl"
 
 /// Marks a manifest sidecar: `receipt.pdf.manifest.pkl` describes `receipt.pdf`.
 manifestSuffix: String(endsWith(".pkl") && length > ".pkl".length) = ".manifest.pkl"
-
-/// Where the CLI places its generated modules, repo-relative. Must not exist on disk.
-virtualDir: String(!startsWith("/") && !split("/").contains("..")) = ".bark/__virtual"

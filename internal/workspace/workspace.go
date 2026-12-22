@@ -8,10 +8,8 @@ import (
 	"path/filepath"
 
 	"github.com/anttikotajarvi/bark/internal/barkerr"
+	"github.com/anttikotajarvi/bark/internal/constants"
 )
-
-// BarkfilePath is repo-relative, slash-separated; it marks a data repo root.
-const BarkfilePath = ".bark/bark.pkl"
 
 // Workspace is the data repo a command runs in.
 type Workspace struct {
@@ -26,7 +24,7 @@ func Find(cwd string) (*Workspace, error) {
 		return nil, err
 	}
 	for dir := cwd; ; {
-		info, err := os.Stat(filepath.Join(dir, filepath.FromSlash(BarkfilePath)))
+		info, err := os.Stat(filepath.Join(dir, filepath.FromSlash(constants.BarkfilePath)))
 		switch {
 		case err == nil && info.Mode().IsRegular():
 			return &Workspace{Root: dir, Cwd: cwd}, nil
@@ -35,7 +33,7 @@ func Find(cwd string) (*Workspace, error) {
 		}
 		parent := filepath.Dir(dir)
 		if parent == dir {
-			return nil, barkerr.NotInRepo(barkerr.NotInRepoCtx{Cwd: cwd, Barkfile: BarkfilePath})
+			return nil, barkerr.NotInRepo(barkerr.NotInRepoCtx{Cwd: cwd, Barkfile: constants.BarkfilePath})
 		}
 		dir = parent
 	}

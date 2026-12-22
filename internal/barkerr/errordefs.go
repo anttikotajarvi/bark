@@ -8,6 +8,7 @@ var (
 	NotInRepo        = defineError[NotInRepoCtx]("NOT_IN_REPO")
 	InvalidOpPath    = defineError[InvalidOpPathCtx]("INVALID_OP_PATH")
 	EmptyInitializer = defineError[EmptyInitializerCtx]("EMPTY_INITIALIZER")
+	TargetNotInGraph = defineError[TargetNotInGraphCtx]("TARGET_NOT_IN_GRAPH")
 )
 
 type NotInRepoCtx struct {
@@ -33,4 +34,12 @@ type EmptyInitializerCtx struct {
 
 func (c EmptyInitializerCtx) Message() string {
 	return fmt.Sprintf("%s: empty initializer", c.Path)
+}
+
+type TargetNotInGraphCtx struct {
+	Path string `json:"path"`
+}
+
+func (c TargetNotInGraphCtx) Message() string {
+	return fmt.Sprintf("%s: not in the graph", c.Path)
 }

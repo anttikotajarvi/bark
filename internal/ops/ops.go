@@ -8,19 +8,23 @@ import (
 	"io"
 )
 
-type kind string
+// Kind names an operation; it is the wire discriminator.
+type Kind string
 
-const kindAdd kind = "add"
+const KindAdd Kind = "add"
 
 // Op is one operation. Sealed: only this package's kinds implement it.
 type Op interface {
+	Kind() Kind
 	validate() error
 }
 
 // head is the discriminator every kind embeds.
 type head struct {
-	Op kind `json:"op"`
+	Op Kind `json:"op"`
 }
+
+func (h head) Kind() Kind { return h.Op }
 
 // Decode reads a JSON list of ops, as `bark apply -` and scripts give them.
 func Decode(r io.Reader) ([]Op, error) {
@@ -47,7 +51,7 @@ func decodeOp(raw json.RawMessage) (Op, error) {
 	}
 	var o Op
 	switch h.Op {
-	case kindAdd:
+	case KindAdd:
 		o = &AddOp{}
 	default:
 		return nil, fmt.Errorf("unknown op %q", h.Op)

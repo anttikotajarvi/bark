@@ -9,8 +9,8 @@ import (
 
 	"github.com/apple/pkl-go/pkl"
 
+	"github.com/anttikotajarvi/bark/internal/constants"
 	"github.com/anttikotajarvi/bark/internal/hooks"
-	"github.com/anttikotajarvi/bark/internal/workspace"
 )
 
 // hookReader answers `read("bark-hook:<name>?<args>")` by running the declared hook.
@@ -57,7 +57,7 @@ func (s *Session) hookCommand(name, args string) (hooks.Command, error) {
 	mod := s.module("hook.pkl", fmt.Sprintf(`
 	import %s as barkfile
 	import "%scli/hookCommand.pkl"
-	`, pklString(s.importPath(workspace.BarkfilePath)), s.coreRoot))
+	`, pklString(s.importPath(constants.BarkfilePath)), s.coreRoot))
 	expr := fmt.Sprintf("hookCommand.hookCommand(barkfile, %s, %s)", pklString(name), pklString(args))
 	var cmd hooks.Command
 	err := s.side.EvaluateExpression(ctx, mod, expr, &cmd)

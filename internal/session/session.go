@@ -14,6 +14,7 @@ import (
 
 	"github.com/apple/pkl-go/pkl"
 
+	"github.com/anttikotajarvi/bark/internal/constants"
 	"github.com/anttikotajarvi/bark/internal/hooks"
 	"github.com/anttikotajarvi/bark/internal/std"
 	"github.com/anttikotajarvi/bark/internal/workspace"
@@ -21,14 +22,13 @@ import (
 
 // Session is one bark run against one data repo.
 type Session struct {
-	ev       pkl.Evaluator
-	root     *os.Root // the data repo root
-	barkfile *pkl.ModuleSource
+	ws          workspace.Workspace
+	ev          pkl.Evaluator
+	root        *os.Root // the data repo root
+	barkfileSrc *pkl.ModuleSource
 	// hookDecls are the barkfile's hooks. Set from the barkfile.
 	hookDecls map[string]hooks.Decl
-	// virtualDir holds generated modules, repo-relative. Set from the barkfile.
-	virtualDir string
-	coreRoot   string // set from the barkfile
+	coreRoot  string // set from the barkfile
 
 	// side builds hook commands, started lazily; ev is blocked during a read.
 	sideOpts    []func(*pkl.EvaluatorOptions)
@@ -37,9 +37,14 @@ type Session struct {
 }
 
 // Open starts pkl server for the data repo at root, with its PklProject, so `@bark/` resolves.
-func Open(ctx context.Context, root string) (*Session, error) {
-	r, err := os.OpenRoot(root)
+func Open(ctx context.Context, ws workspace.Workspace) (*Session, error) {
+	r, err := os.OpenRoot(ws.Root)
 	if err != nil {
+		return nil, err
+	}
+
+	if err := checkVirtualDir(r.FS()); err != nil {
+		r.Close()
 		return nil, err
 	}
 
@@ -49,7 +54,7 @@ func Open(ctx context.Context, root string) (*Session, error) {
 		return nil, err
 	}
 
-	s := &Session{root: r, barkfile: pkl.FileSource(filepath.Join(r.Name(), filepath.FromSlash(workspace.BarkfilePath)))}
+	s := &Session{ws: ws, root: r, barkfileSrc: pkl.FileSource(filepath.Join(r.Name(), filepath.FromSlash(constants.BarkfilePath)))}
 	s.sideOpts = []func(*pkl.EvaluatorOptions){
 		pkl.PreconfiguredOptions,
 		pkl.WithProject(proj),
@@ -91,31 +96,34 @@ func (s *Session) Eval(ctx context.Context, mod *pkl.ModuleSource, expr string, 
 	return s.ev.EvaluateExpression(ctx, mod, expr, out)
 }
 
-// module is an in-memory module at virtualDir/name. Its URI is absolute, since
+func (s *Session) BarkfileSrc() *pkl.ModuleSource {
+	return s.barkfileSrc
+}
+
+// module is an in-memory module at VirtualDir/name. Its URI is absolute, since
 // Pkl resolves imports from it. Its Contents count only the first time the
 // evaluator sees that URI.
 func (s *Session) module(name, contents string) *pkl.ModuleSource {
 	return &pkl.ModuleSource{
-		Uri:      &url.URL{Scheme: "file", Path: path.Join(s.root.Name(), s.virtualDir, name)},
+		Uri:      &url.URL{Scheme: "file", Path: path.Join(s.root.Name(), constants.VirtualDir, name)},
 		Contents: contents,
 	}
 }
 
-// setVirtualDir sets where generated modules go. A real file there could
+// checkVirtualDir fails if a real file is at VirtualDir, since it could
 // answer an import meant for a generated module.
-func (s *Session) setVirtualDir(dir string) error {
-	if _, err := fs.Stat(s.FS(), dir); err == nil {
-		return fmt.Errorf("%s must not exist: bark uses it for in-memory modules", dir)
+func checkVirtualDir(fsys fs.FS) error {
+	if _, err := fs.Stat(fsys, constants.VirtualDir); err == nil {
+		return fmt.Errorf("%s must not exist: bark uses it for in-memory modules", constants.VirtualDir)
 	} else if !errors.Is(err, fs.ErrNotExist) {
 		return err
 	}
-	s.virtualDir = dir
 	return nil
 }
 
-// importPath is how a module in virtualDir imports p, a repo-relative path.
+// importPath is how a module in VirtualDir imports p, a repo-relative path.
 func (s *Session) importPath(p string) string {
-	rel, err := filepath.Rel(s.virtualDir, p)
+	rel, err := filepath.Rel(constants.VirtualDir, p)
 	if err != nil {
 		panic(err) // both are relative, so Rel can't fail
 	}
