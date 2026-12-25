@@ -83,6 +83,11 @@ func (s *Session) FS() fs.FS {
 	return s.root.FS()
 }
 
+// Root is the data repo root, for writes.
+func (s *Session) Root() *os.Root {
+	return s.root
+}
+
 func (s *Session) Close() error {
 	s.root.Close()
 	if s.sideManager != nil {
@@ -103,11 +108,20 @@ func (s *Session) BarkfileSrc() *pkl.ModuleSource {
 // module is an in-memory module at VirtualDir/name. Its URI is absolute, since
 // Pkl resolves imports from it. Its Contents count only the first time the
 // evaluator sees that URI.
-func (s *Session) module(name, contents string) *pkl.ModuleSource {
+func (s *Session) Module(name, contents string) *pkl.ModuleSource {
 	return &pkl.ModuleSource{
 		Uri:      &url.URL{Scheme: "file", Path: path.Join(s.root.Name(), constants.VirtualDir, name)},
 		Contents: contents,
 	}
+}
+
+// importPath is how a module in VirtualDir imports p, a repo-relative path.
+func (s *Session) ImportPath(p string) string {
+	rel, err := filepath.Rel(constants.VirtualDir, p)
+	if err != nil {
+		panic(err) // both are relative, so Rel can't fail
+	}
+	return filepath.ToSlash(rel)
 }
 
 // checkVirtualDir fails if a real file is at VirtualDir, since it could
@@ -119,13 +133,4 @@ func checkVirtualDir(fsys fs.FS) error {
 		return err
 	}
 	return nil
-}
-
-// importPath is how a module in VirtualDir imports p, a repo-relative path.
-func (s *Session) importPath(p string) string {
-	rel, err := filepath.Rel(constants.VirtualDir, p)
-	if err != nil {
-		panic(err) // both are relative, so Rel can't fail
-	}
-	return filepath.ToSlash(rel)
 }

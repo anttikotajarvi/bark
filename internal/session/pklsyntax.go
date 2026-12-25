@@ -5,8 +5,8 @@ import (
 	"strings"
 )
 
-// pklString is s as a Pkl string literal. Go's %q isn't one: Pkl has no \x, \a or \v.
-func pklString(s string) string {
+// PklString is s as a Pkl string literal. Go's %q isn't one: Pkl has no \x, \a or \v.
+func PklString(s string) string {
 	var b strings.Builder
 	b.WriteByte('"')
 	for _, r := range s {

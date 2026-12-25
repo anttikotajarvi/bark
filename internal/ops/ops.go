@@ -6,25 +6,19 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+
+	"github.com/anttikotajarvi/bark/internal/barkerr"
 )
-
-// Kind names an operation; it is the wire discriminator.
-type Kind string
-
-const KindAdd Kind = "add"
 
 // Op is one operation. Sealed: only this package's kinds implement it.
 type Op interface {
-	Kind() Kind
 	validate() error
 }
 
-// head is the discriminator every kind embeds.
+// head is the wire discriminator every op embeds.
 type head struct {
-	Op Kind `json:"op"`
+	Op string `json:"op"`
 }
-
-func (h head) Kind() Kind { return h.Op }
 
 // Decode reads a JSON list of ops, as `bark apply -` and scripts give them.
 func Decode(r io.Reader) ([]Op, error) {
@@ -51,10 +45,10 @@ func decodeOp(raw json.RawMessage) (Op, error) {
 	}
 	var o Op
 	switch h.Op {
-	case KindAdd:
+	case "add":
 		o = &AddOp{}
 	default:
-		return nil, fmt.Errorf("unknown op %q", h.Op)
+		return nil, barkerr.UnknownOp(barkerr.UnknownOpCtx{Op: h.Op})
 	}
 	dec := json.NewDecoder(bytes.NewReader(raw))
 	dec.DisallowUnknownFields()

@@ -4,7 +4,8 @@ package session
 // core. Keep them in step with the Pkl side.
 
 type Config struct {
-	CoreRoot string
+	CoreRoot         string   `pkl:"coreRoot"`
+	OmittedFilenames []string `pkl:"omittedFilenames"`
 }
 
 type Constants struct {
