@@ -18,6 +18,7 @@ type procManifest struct {
 }
 
 // process evaluates every op's expressions in one batch, then runs the ops in order.
+// One optimization we have is batch evaluating expressions against the barkfile since it is a frequently accessed source file
 func process(ws *workspace.Workspace, list []ops.Op) error {
 	ctx := context.Background()
 	s, err := session.Open(ctx, *ws)
@@ -26,7 +27,7 @@ func process(ws *workspace.Workspace, list []ops.Op) error {
 	}
 	defer s.Close()
 
-	var c *session.EvalCache
+	var bfCache *session.EvalCache
 	{
 		bfNeeds := map[session.AnyExpr]bool{} // a set: ops share expressions
 		for _, op := range list {
@@ -46,14 +47,14 @@ func process(ws *workspace.Workspace, list []ops.Op) error {
 		if err := s.EvalAll(ctx, s.BarkfileSrc(), exprs...); err != nil {
 			return err
 		}
-		c = session.NewEvalCache(exprs...)
+		bfCache = session.NewEvalCache(exprs...)
 	}
 
 	for _, op := range list {
 		var err error
 		switch op := op.(type) {
 		case *ops.AddOp:
-			err = Add(ctx, s, op, c)
+			err = Add(ctx, s, op, bfCache)
 		default:
 			err = barkerr.UnknownOp(barkerr.UnknownOpCtx{Op: fmt.Sprintf("%T", op)})
 		}

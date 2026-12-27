@@ -24,8 +24,8 @@ var (
 
 var addManifest = procManifest{barkfileExpressions: []session.AnyExpr{config}}
 
-func Add(ctx context.Context, s *session.Session, op *ops.AddOp, c *session.EvalCache) error {
-	cfg, err := session.Get(c, config)
+func Add(ctx context.Context, s *session.Session, op *ops.AddOp, bfCache *session.EvalCache) error {
+	cfg, err := session.Get(bfCache, config)
 	if err != nil {
 		return err
 	}
