@@ -17,13 +17,7 @@ type procManifest struct {
 	barkfileExpressions []session.AnyExpr
 }
 
-// step is one op bound to its procedure.
-type step struct {
-	needs []session.AnyExpr
-	run   func(*session.EvalCache) error
-}
-
-// process binds every op first, so their needs are evaluated in one batch.
+// process evaluates every op's expressions in one batch, then runs the ops in order.
 func process(ws *workspace.Workspace, list []ops.Op) error {
 	ctx := context.Background()
 	s, err := session.Open(ctx, *ws)
@@ -32,28 +26,38 @@ func process(ws *workspace.Workspace, list []ops.Op) error {
 	}
 	defer s.Close()
 
-	need := map[session.AnyExpr]bool{} // a set: ops share expressions
-	steps := make([]step, len(list))
-	for i, op := range list {
+	var c *session.EvalCache
+	{
+		bfNeeds := map[session.AnyExpr]bool{} // a set: ops share expressions
+		for _, op := range list {
+			var m procManifest
+			switch op.(type) {
+			case *ops.AddOp:
+				m = addManifest
+			default:
+				return barkerr.UnknownOp(barkerr.UnknownOpCtx{Op: fmt.Sprintf("%T", op)})
+			}
+			for _, e := range m.barkfileExpressions {
+				bfNeeds[e] = true
+			}
+		}
+
+		exprs := slices.Collect(maps.Keys(bfNeeds))
+		if err := s.EvalAll(ctx, s.BarkfileSrc(), exprs...); err != nil {
+			return err
+		}
+		c = session.NewEvalCache(exprs...)
+	}
+
+	for _, op := range list {
+		var err error
 		switch op := op.(type) {
 		case *ops.AddOp:
-			steps[i] = step{addManifest.barkfileExpressions, func(c *session.EvalCache) error { return Add(ctx, s, op, c) }}
+			err = Add(ctx, s, op, c)
 		default:
-			return barkerr.UnknownOp(barkerr.UnknownOpCtx{Op: fmt.Sprintf("%T", op)})
+			err = barkerr.UnknownOp(barkerr.UnknownOpCtx{Op: fmt.Sprintf("%T", op)})
 		}
-		for _, e := range steps[i].needs {
-			need[e] = true
-		}
-	}
-
-	exprs := slices.Collect(maps.Keys(need))
-	if err := s.EvalAll(ctx, s.BarkfileSrc(), exprs...); err != nil {
-		return err
-	}
-	c := session.NewEvalCache(exprs...)
-
-	for _, st := range steps {
-		if err := st.run(c); err != nil {
+		if err != nil {
 			return err
 		}
 	}
