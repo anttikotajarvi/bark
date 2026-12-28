@@ -16,6 +16,7 @@ import (
 
 	"github.com/anttikotajarvi/bark/internal/constants"
 	"github.com/anttikotajarvi/bark/internal/hooks"
+	"github.com/anttikotajarvi/bark/internal/stagefs"
 	"github.com/anttikotajarvi/bark/internal/std"
 	"github.com/anttikotajarvi/bark/internal/workspace"
 )
@@ -25,6 +26,7 @@ type Session struct {
 	ws          workspace.Workspace
 	ev          pkl.Evaluator
 	root        *os.Root // the data repo root
+	fs          *stagefs.FS
 	barkfileSrc *pkl.ModuleSource
 	// hookDecls are the barkfile's hooks. Set from the barkfile.
 	hookDecls map[string]hooks.Decl
@@ -54,7 +56,7 @@ func Open(ctx context.Context, ws workspace.Workspace) (*Session, error) {
 		return nil, err
 	}
 
-	s := &Session{ws: ws, root: r, barkfileSrc: pkl.FileSource(filepath.Join(r.Name(), filepath.FromSlash(constants.BarkfilePath)))}
+	s := &Session{ws: ws, root: r, fs: stagefs.New(r), barkfileSrc: pkl.FileSource(filepath.Join(r.Name(), filepath.FromSlash(constants.BarkfilePath)))}
 	s.sideOpts = []func(*pkl.EvaluatorOptions){
 		pkl.PreconfiguredOptions,
 		pkl.WithProject(proj),
@@ -78,14 +80,9 @@ func Open(ctx context.Context, ws workspace.Workspace) (*Session, error) {
 	return s, nil
 }
 
-// FS is the data repo root.
-func (s *Session) FS() fs.FS {
-	return s.root.FS()
-}
-
-// Root is the data repo root, for writes.
-func (s *Session) Root() *os.Root {
-	return s.root
+// FS is the data repo root. Writes to it are staged until its Commit; Pkl sees only the disk.
+func (s *Session) FS() *stagefs.FS {
+	return s.fs
 }
 
 func (s *Session) Close() error {

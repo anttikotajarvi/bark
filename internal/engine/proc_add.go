@@ -3,7 +3,6 @@ package engine
 import (
 	"context"
 	"fmt"
-	"io/fs"
 	"maps"
 	"path"
 	"path/filepath"
@@ -15,6 +14,7 @@ import (
 	gm "github.com/anttikotajarvi/bark/internal/graphmodel"
 	"github.com/anttikotajarvi/bark/internal/ops"
 	"github.com/anttikotajarvi/bark/internal/session"
+	"github.com/anttikotajarvi/bark/internal/stagefs"
 )
 
 var (
@@ -50,7 +50,7 @@ import "%scli/pathResolver.pkl"`,
 	}
 
 	// check if target already exists
-	targetExists, err := exists(s.FS(), info.FilePath)
+	targetExists, err := s.FS().Exists(info.FilePath)
 	if err != nil {
 		return err
 	}
@@ -92,7 +92,7 @@ import "%scli/pathResolver.pkl"`,
 
 	// Catch bad output files
 	for _, p := range paths {
-		if ok, err := exists(s.FS(), p); err != nil {
+		if ok, err := s.FS().Exists(p); err != nil {
 			return err
 		} else if ok {
 			return barkerr.TargetExists(barkerr.TargetExistsCtx{Path: p})
@@ -100,14 +100,14 @@ import "%scli/pathResolver.pkl"`,
 	}
 
 	for _, p := range paths {
-		if err := writeNew(s.Root(), p, string(writePlan.files[p])); err != nil {
+		if err := s.FS().WriteNew(p, string(writePlan.files[p])); err != nil {
 			return err
 		}
 	}
 
 	// A node is its directory, even when no file went in it.
 	if !info.IsFile {
-		if err := s.Root().MkdirAll(info.FilePath, 0o755); err != nil {
+		if err := s.FS().MkdirAll(info.FilePath); err != nil {
 			return err
 		}
 	}
@@ -126,12 +126,12 @@ type plan struct {
 }
 type runInit func(target gm.QueryPath, name string) (map[string]fileOut, error)
 
-func initGather(fs fs.FS, init runInit, iName string, target gm.QueryPath, p *plan) error {
+func initGather(fs *stagefs.FS, init runInit, iName string, target gm.QueryPath, p *plan) error {
 	// Terminate self
 	if target == "." {
 		return nil
 	}
-	exists, err := exists(fs, string(target)) // ancestors are nodes: their QueryPath is their path on disk
+	exists, err := fs.Exists(string(target)) // ancestors are nodes: their QueryPath is their path on disk
 	if err != nil {
 		return err
 	}
