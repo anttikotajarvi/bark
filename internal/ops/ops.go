@@ -12,7 +12,7 @@ import (
 
 // Op is one operation. Sealed: only this package's kinds implement it.
 type Op interface {
-	validate() error
+	validate() error // Run this at op creation.
 }
 
 // head is the wire discriminator every op embeds.

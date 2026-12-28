@@ -8,6 +8,11 @@ import (
 	gm "github.com/anttikotajarvi/bark/internal/graphmodel"
 )
 
+func NewAdd(path gm.QueryPath, initializer string) (*AddOp, error) {
+	o := &AddOp{head: head{Op: "add"}, Path: path, Initializer: initializer}
+	return o, o.validate()
+}
+
 // AddOp creates Path by running one of its initializers.
 type AddOp struct {
 	head

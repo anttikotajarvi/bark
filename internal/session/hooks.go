@@ -54,11 +54,11 @@ func (s *Session) hookCommand(name, args string) (hooks.Command, error) {
 		}
 		s.sideManager, s.side = m, ev
 	}
-	mod := s.module("hook.pkl", fmt.Sprintf(`
+	mod := s.Module("hook.pkl", fmt.Sprintf(`
 	import %s as barkfile
 	import "%scli/hookCommand.pkl"
-	`, pklString(s.importPath(constants.BarkfilePath)), s.coreRoot))
-	expr := fmt.Sprintf("hookCommand.hookCommand(barkfile, %s, %s)", pklString(name), pklString(args))
+	`, PklString(s.ImportPath(constants.BarkfilePath)), s.coreRoot))
+	expr := fmt.Sprintf("hookCommand.hookCommand(barkfile, %s, %s)", PklString(name), PklString(args))
 	var cmd hooks.Command
 	err := s.side.EvaluateExpression(ctx, mod, expr, &cmd)
 	return cmd, err

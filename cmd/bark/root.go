@@ -2,9 +2,13 @@ package main
 
 import (
 	"fmt"
+	"path"
 
 	"github.com/spf13/cobra"
 
+	"github.com/anttikotajarvi/bark/internal/engine"
+	gm "github.com/anttikotajarvi/bark/internal/graphmodel"
+	"github.com/anttikotajarvi/bark/internal/ops"
 	"github.com/anttikotajarvi/bark/internal/workspace"
 )
 
@@ -25,7 +29,7 @@ func new_BARK_cmd(f *flags) *cobra.Command {
 	}
 	root.PersistentFlags().BoolVar(&f.noHooks, "no-hooks", false, "fail any hook read, for a reproducible run")
 	root.PersistentFlags().BoolVarP(&f.verbose, "verbose", "v", false, "show error context and causes")
-	root.AddCommand(new_ROOT_cmd())
+	root.AddCommand(new_ROOT_cmd(), new_ADD_cmd())
 	return root
 }
 
@@ -43,4 +47,26 @@ func new_ROOT_cmd() *cobra.Command {
 			return nil
 		},
 	}
+}
+
+func new_ADD_cmd() *cobra.Command {
+	var initializer string
+	cmd := &cobra.Command{
+		Use:   "add <path>",
+		Short: "Create a path in the graph by running its initializer",
+		Args:  cobra.ExactArgs(1),
+		RunE: func(_ *cobra.Command, args []string) error {
+			ws, err := workspace.FromCwd()
+			if err != nil {
+				return err
+			}
+			op, err := ops.NewAdd(gm.QueryPath(path.Clean(args[0])), initializer)
+			if err != nil {
+				return err
+			}
+			return engine.Run(ws, []ops.Op{op})
+		},
+	}
+	cmd.Flags().StringVar(&initializer, "init", "default", "initializer to run")
+	return cmd
 }
