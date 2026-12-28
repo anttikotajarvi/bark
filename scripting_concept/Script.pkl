@@ -1,0 +1,9 @@
+module bark.Script
+import "Ops.pkl" as Ops
+
+ops: Listing<Ops.Op>
+
+output {
+  value = ops
+  renderer = new JsonRenderer {}
+}
