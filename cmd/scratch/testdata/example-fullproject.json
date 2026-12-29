@@ -1,0 +1,153 @@
+{
+  "metadata": {
+    "manifestIndex": {
+      "018f4f55-0000-7000-9000-000000000101": {
+        "manifestPath": "lots/L1/receipt.pdf.manifest.pkl",
+        "targetPath": "lots/L1/receipt.pdf",
+        "target": "receipt.pdf",
+        "isDir": false
+      },
+      "018f4f55-0000-7000-9000-000000000102": {
+        "manifestPath": "lots/L1/photos.manifest.pkl",
+        "targetPath": "lots/L1/photos",
+        "target": "photos",
+        "isDir": true
+      },
+      "018f4f55-0000-7000-9000-000000000201": {
+        "manifestPath": "random-dir2/manual.pdf.manifest.pkl",
+        "targetPath": "random-dir2/manual.pdf",
+        "target": "manual.pdf",
+        "isDir": false
+      },
+      "018f4f55-0000-7000-9000-000000000202": {
+        "manifestPath": "lots/L2/receipt.pdf.manifest.pkl",
+        "targetPath": "lots/L2/receipt.pdf",
+        "target": "receipt.pdf",
+        "isDir": false
+      }
+    },
+    "errors": []
+  },
+  "projection": {
+    "archive": {
+      "by-year": {
+        "2024": {
+          "WINTER-BOX-2024": {
+            "id": "WINTER-BOX-2024",
+            "description": "Bark winter gift box",
+            "stock_qty": 0
+          }
+        },
+        "2025": {
+          "SUMMER-KIT-2025": {
+            "id": "SUMMER-KIT-2025",
+            "description": "Bark summer activity kit",
+            "stock_qty": 0
+          }
+        }
+      },
+      "discontinued-products": {
+        "BASIC-LEGACY": {
+          "id": "BASIC-LEGACY",
+          "description": "Retired Bark Basic subscription",
+          "stock_qty": 0
+        }
+      },
+      "recalled-products": {
+        "TRAVEL-ADAPTER": {
+          "id": "TRAVEL-ADAPTER",
+          "description": "Recalled Bark travel adapter",
+          "stock_qty": 0
+        }
+      }
+    },
+    "company": {
+      "name": "Bark LLC",
+      "employees": 12,
+      "latestLog": {
+        "type": "notice",
+        "msg": "Updated employee count after onboarding."
+      }
+    },
+    "lots": {
+      "L1": {
+        "lotNum": 1,
+        "receipt": {
+          "__bark": "manifest",
+          "id": "018f4f55-0000-7000-9000-000000000101",
+          "target": "receipt.pdf",
+          "description": "Supplier receipt for lot L1.",
+          "tags": {
+            "kind": "receipt",
+            "lot": "L1",
+            "supplier": "Example Supply Co.",
+            "amount": 64.3,
+            "paid": true
+          },
+          "isDir": false
+        }
+      },
+      "L2": {
+        "lotNum": 2,
+        "receipt": {
+          "__bark": "manifest",
+          "id": "018f4f55-0000-7000-9000-000000000202",
+          "target": "receipt.pdf",
+          "description": "Supplier receipt for lot L2.",
+          "tags": {
+            "kind": "receipt",
+            "lot": "L2",
+            "supplier": "Example Supply Co.",
+            "amount": 72.1,
+            "paid": false
+          },
+          "isDir": false
+        }
+      }
+    },
+    "products": {
+      "P4": {
+        "id": "FOURTH-PRODUCT",
+        "description": "",
+        "stock_qty": 0
+      },
+      "new-prod": {
+        "id": "new-prod",
+        "description": "",
+        "stock_qty": 0
+      },
+      "p1": {
+        "id": "NEW-PRODUCT",
+        "description": "",
+        "stock_qty": 0
+      }
+    },
+    "random-dir": {
+      "greeting": "Hello"
+    },
+    "random-dir2": {
+      "manual.pdf.manifest": {
+        "__bark": "manifest",
+        "id": "018f4f55-0000-7000-9000-000000000201",
+        "target": "manual.pdf",
+        "description": "Equipment manual attached as a loose resource.",
+        "tags": {
+          "kind": "manual",
+          "audience": "operator"
+        },
+        "isDir": false
+      },
+      "note": {
+        "todo": "Send email!"
+      }
+    }
+  },
+  "result": {
+    "manifestCoherence": {
+      "errors": []
+    },
+    "preprocessCoherence": {
+      "errors": []
+    }
+  }
+}

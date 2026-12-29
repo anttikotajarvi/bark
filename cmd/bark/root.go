@@ -6,8 +6,8 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/anttikotajarvi/bark/internal/coretypes"
 	"github.com/anttikotajarvi/bark/internal/engine"
-	gm "github.com/anttikotajarvi/bark/internal/graphmodel"
 	"github.com/anttikotajarvi/bark/internal/ops"
 	"github.com/anttikotajarvi/bark/internal/workspace"
 )
@@ -60,7 +60,7 @@ func new_ADD_cmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			op, err := ops.NewAdd(gm.QueryPath(path.Clean(args[0])), initializer)
+			op, err := ops.NewAdd(coretypes.QueryPath(path.Clean(args[0])), initializer)
 			if err != nil {
 				return err
 			}

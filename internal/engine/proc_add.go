@@ -11,15 +11,15 @@ import (
 
 	"github.com/anttikotajarvi/bark/internal/barkerr"
 	"github.com/anttikotajarvi/bark/internal/constants"
-	gm "github.com/anttikotajarvi/bark/internal/graphmodel"
+	"github.com/anttikotajarvi/bark/internal/coretypes"
 	"github.com/anttikotajarvi/bark/internal/ops"
 	"github.com/anttikotajarvi/bark/internal/session"
 	"github.com/anttikotajarvi/bark/internal/stagefs"
 )
 
 var (
-	graph  = &session.Expr[gm.Node]{Src: "graph"}
-	config = &session.Expr[session.Config]{Src: "config"}
+	graph  = &session.Expr[coretypes.Node]{Src: "graph"}
+	config = &session.Expr[coretypes.Config]{Src: "config"}
 )
 
 var addManifest = procManifest{barkfileExpressions: []session.AnyExpr{config}}
@@ -58,7 +58,7 @@ import "%scli/pathResolver.pkl"`,
 		return barkerr.TargetExists(barkerr.TargetExistsCtx{Path: info.FilePath})
 	}
 
-	var run runInit = func(target gm.QueryPath, name string) (map[string]fileOut, error) {
+	var run runInit = func(target coretypes.QueryPath, name string) (map[string]fileOut, error) {
 		// repo-relative path -> text; none means an empty directory.
 		// pkl-go can't decode into a named string type, so decode plain strings.
 		var raw map[string]string
@@ -124,9 +124,9 @@ type fileOut string
 type plan struct {
 	files map[string]fileOut
 }
-type runInit func(target gm.QueryPath, name string) (map[string]fileOut, error)
+type runInit func(target coretypes.QueryPath, name string) (map[string]fileOut, error)
 
-func initGather(fs *stagefs.FS, init runInit, iName string, target gm.QueryPath, p *plan) error {
+func initGather(fs *stagefs.FS, init runInit, iName string, target coretypes.QueryPath, p *plan) error {
 	// Terminate self
 	if target == "." {
 		return nil
@@ -163,6 +163,6 @@ func initGather(fs *stagefs.FS, init runInit, iName string, target gm.QueryPath,
 	maps.Copy(p.files, files)
 	return nil
 }
-func logicalParent(path gm.QueryPath) gm.QueryPath {
-	return gm.QueryPath(filepath.Dir(filepath.Clean(string(path))))
+func logicalParent(path coretypes.QueryPath) coretypes.QueryPath {
+	return coretypes.QueryPath(filepath.Dir(filepath.Clean(string(path))))
 }

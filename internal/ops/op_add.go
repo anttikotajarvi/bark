@@ -5,10 +5,10 @@ import (
 	"strings"
 
 	"github.com/anttikotajarvi/bark/internal/barkerr"
-	gm "github.com/anttikotajarvi/bark/internal/graphmodel"
+	"github.com/anttikotajarvi/bark/internal/coretypes"
 )
 
-func NewAdd(path gm.QueryPath, initializer string) (*AddOp, error) {
+func NewAdd(path coretypes.QueryPath, initializer string) (*AddOp, error) {
 	o := &AddOp{head: head{Op: "add"}, Path: path, Initializer: initializer}
 	return o, o.validate()
 }
@@ -16,8 +16,8 @@ func NewAdd(path gm.QueryPath, initializer string) (*AddOp, error) {
 // AddOp creates Path by running one of its initializers.
 type AddOp struct {
 	head
-	Path        gm.QueryPath `json:"path"`
-	Initializer string       `json:"initializer"`
+	Path        coretypes.QueryPath `json:"path"`
+	Initializer string              `json:"initializer"`
 }
 
 func (o *AddOp) validate() error {

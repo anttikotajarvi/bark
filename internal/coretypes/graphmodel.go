@@ -1,7 +1,8 @@
-// Package graphmodel is the graph: the data repo layout declared in the
-// barkfile with Meta.Dir, Meta.Table and so on. Mirrors core/sys/graphModel.pkl;
-// pkl-go picks the struct for each node by its Pkl class name.
-package graphmodel
+// The graph: the data repo layout declared in the barkfile with Meta.Dir,
+// Meta.Table and so on. Mirrors core/sys/graphModel.pkl; pkl-go picks the struct
+// for each node by its Pkl class name.
+
+package coretypes
 
 import (
 	"github.com/apple/pkl-go/pkl"

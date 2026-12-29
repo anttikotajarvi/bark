@@ -20,7 +20,7 @@ type procManifest struct {
 // process evaluates every op's expressions in one batch, then runs the ops in order.
 // Ops only stage their writes: if one fails, nothing is written.
 // One optimization we have is batch evaluating expressions against the barkfile since it is a frequently accessed source file
-func Run(ws *workspace.Workspace, list []ops.Op) error {
+func RunOps(ws *workspace.Workspace, list []ops.Op) error {
 	ctx := context.Background()
 	s, err := session.Open(ctx, *ws)
 	if err != nil {
