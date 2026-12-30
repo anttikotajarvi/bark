@@ -3,22 +3,18 @@ module bark.defaults.checks
 
 import "../sys/postprocess.pkl"
 
+/// Raises everything preprocessing found.
 preprocessCoherence: postprocess.Check = (_projection, metadata) -> new postprocess.CheckResult {
-  errors =
-    if (metadata.errors.isEmpty) List()
-    else List(new postprocess.Error {
-      code = "PREPROCESS_FAILED"
-      ctx = new Dynamic { errors = metadata.errors }
-    })
+  problems = metadata.problems
 }
 
 /// Every manifest in the projection must trace back to an indexed sidecar.
 manifestCoherence: postprocess.Check = (projection, metadata) ->
   let (missing = postprocess.findManifests(projection, "").filter((ref) -> !metadata.manifestIndex.containsKey(ref.id)))
     new postprocess.CheckResult {
-      errors =
+      problems =
         if (missing.isEmpty) List()
-        else List(new postprocess.Error {
+        else List(new postprocess.Problem {
           code = "PROJECTED_MANIFEST_IDS_MISSING"
           ctx = new Dynamic { refs = missing }
         })

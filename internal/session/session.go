@@ -5,15 +5,16 @@ package session
 import (
 	"context"
 	"errors"
-	"fmt"
 	"io/fs"
 	"net/url"
 	"os"
 	"path"
 	"path/filepath"
+	"strings"
 
 	"github.com/apple/pkl-go/pkl"
 
+	"github.com/anttikotajarvi/bark/internal/barkerr"
 	"github.com/anttikotajarvi/bark/internal/constants"
 	"github.com/anttikotajarvi/bark/internal/hooks"
 	"github.com/anttikotajarvi/bark/internal/stagefs"
@@ -77,12 +78,26 @@ func Open(ctx context.Context, ws workspace.Workspace) (*Session, error) {
 		r.Close()
 		return nil, err
 	}
+
+	if err := s.checkBarkfile(ctx); err != nil {
+		s.Close()
+		return nil, err
+	}
+	if err := s.configure(ctx); err != nil {
+		s.Close()
+		return nil, err
+	}
 	return s, nil
 }
 
 // FS is the data repo root. Writes to it are staged until its Commit; Pkl sees only the disk.
 func (s *Session) FS() *stagefs.FS {
 	return s.fs
+}
+
+// Disk is the data repo root as it is on disk, which is what Pkl sees.
+func (s *Session) Disk() fs.FS {
+	return s.root.FS()
 }
 
 func (s *Session) Close() error {
@@ -121,11 +136,25 @@ func (s *Session) ImportPath(p string) string {
 	return filepath.ToSlash(rel)
 }
 
+// SchemaImportPath is ImportPath for a schema URI. Schemas outside the repo,
+// such as ones from a package, keep their URI.
+func (s *Session) SchemaImportPath(uri string) string {
+	u, err := url.Parse(uri)
+	if err != nil || u.Scheme != "file" {
+		return uri
+	}
+	p, ok := strings.CutPrefix(u.Path, s.root.Name()+"/")
+	if !ok {
+		return uri
+	}
+	return s.ImportPath(p)
+}
+
 // checkVirtualDir fails if a real file is at VirtualDir, since it could
 // answer an import meant for a generated module.
 func checkVirtualDir(fsys fs.FS) error {
 	if _, err := fs.Stat(fsys, constants.VirtualDir); err == nil {
-		return fmt.Errorf("%s must not exist: bark uses it for in-memory modules", constants.VirtualDir)
+		return barkerr.VirtualDirExists(barkerr.VirtualDirExistsCtx{Path: constants.VirtualDir})
 	} else if !errors.Is(err, fs.ErrNotExist) {
 		return err
 	}

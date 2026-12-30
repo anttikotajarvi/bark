@@ -15,6 +15,8 @@ import (
 type Workspace struct {
 	Root string // absolute
 	Cwd  string // absolute, at or under Root
+
+	NoHooks bool // fail every hook read
 }
 
 // Find locates the nearest data repo at or above cwd, like git does.

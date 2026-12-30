@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
 	"path"
 
@@ -29,7 +30,7 @@ func new_BARK_cmd(f *flags) *cobra.Command {
 	}
 	root.PersistentFlags().BoolVar(&f.noHooks, "no-hooks", false, "fail any hook read, for a reproducible run")
 	root.PersistentFlags().BoolVarP(&f.verbose, "verbose", "v", false, "show error context and causes")
-	root.AddCommand(new_ROOT_cmd(), new_ADD_cmd())
+	root.AddCommand(new_ROOT_cmd(), new_ADD_cmd(f), new_PROJECT_cmd(f))
 	return root
 }
 
@@ -49,7 +50,7 @@ func new_ROOT_cmd() *cobra.Command {
 	}
 }
 
-func new_ADD_cmd() *cobra.Command {
+func new_ADD_cmd(f *flags) *cobra.Command {
 	var initializer string
 	cmd := &cobra.Command{
 		Use:   "add <path>",
@@ -60,13 +61,37 @@ func new_ADD_cmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
+			ws.NoHooks = f.noHooks
 			op, err := ops.NewAdd(coretypes.QueryPath(path.Clean(args[0])), initializer)
 			if err != nil {
 				return err
 			}
-			return engine.Run(ws, []ops.Op{op})
+			return engine.RunOps(ws, []ops.Op{op})
 		},
 	}
 	cmd.Flags().StringVar(&initializer, "init", "default", "initializer to run")
 	return cmd
+}
+
+func new_PROJECT_cmd(f *flags) *cobra.Command {
+	return &cobra.Command{
+		Use:   "project",
+		Short: "Project the data repo and print the output as JSON",
+		Args:  cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			ws, err := workspace.FromCwd()
+			if err != nil {
+				return err
+			}
+			ws.NoHooks = f.noHooks
+			out, err := engine.FullProject(ws)
+			if err != nil {
+				return err
+			}
+			enc := json.NewEncoder(cmd.OutOrStdout())
+			enc.SetIndent("", "  ")
+			enc.SetEscapeHTML(false)
+			return enc.Encode(out)
+		},
+	}
 }

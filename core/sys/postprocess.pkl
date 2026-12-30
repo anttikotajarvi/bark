@@ -1,13 +1,13 @@
 /// Checks run on the evaluated projection. Each check gets the projection and the
-/// metadata from preprocessing, and returns a `CheckResult`. Results are keyed by
-/// check name; whether errors fail the run is up to the caller.
+/// metadata from preprocessing, and decides which problems are errors. Whether
+/// errors fail the run is up to the caller.
 module bark.sys.postprocess
 
 import "pkl:json"
 import "../Manifest.pkl"
 
-/// A bark error as data. Codes and context shapes are defined by the CLI.
-class Error {
+/// Something wrong in the data repo. Checks may use any code.
+class Problem {
   code: String
   ctx: Any
 }
@@ -19,16 +19,25 @@ class ManifestIndexEntry {
   isDir: Boolean
 }
 
-/// What preprocessing found.
+/// What preprocessing found. Its problems fail nothing until a check raises them.
 class Metadata {
   /// Keyed by manifest id.
   manifestIndex: Mapping<String, ManifestIndexEntry>
-  errors: List<Error>
+  problems: List<Problem>
 }
 
-/// A check may return a subclass to report its own data next to `errors`.
 open class CheckResult {
-  errors: List<Error> = List()
+  /// Anything the check reports besides errors, e.g. warnings.
+  data: Dynamic
+  /// Raised as errors.
+  problems: List<Problem> = List()
+}
+
+class Result {
+  /// The problems raised by all checks.
+  errors: List<Problem>
+  /// Each check's data, by check name.
+  checks: Mapping<String, Dynamic>
 }
 
 typealias Check = (Any, Metadata) -> CheckResult
@@ -38,12 +47,16 @@ class ManifestRef {
   path: String
 }
 
-function run(checks: Mapping<String, Check>, projection: Any, metadata: Metadata): Mapping<String, CheckResult> =
-  new {
-    for (name, check in checks) {
-      [name] = check.apply(projection, metadata)
+function run(checks: Mapping<String, Check>, projection: Any, metadata: Metadata): Result =
+  let (results = checks.toMap().mapValues((_, check) -> check.apply(projection, metadata)))
+    new Result {
+      errors = results.values.flatMap((r) -> r.problems)
+      checks {
+        for (name, r in results) {
+          [name] = r.data
+        }
+      }
     }
-  }
 
 /// Reads the metadata the CLI sends as JSON.
 function metadataFromJson(text: String): Metadata =
@@ -59,9 +72,9 @@ function metadataFromJson(text: String): Metadata =
           }
         }
       }
-      errors = (raw["errors"] as Listing).toList().map((e) -> new Error {
-        code = e["code"]
-        ctx = e["ctx"]
+      problems = (raw["problems"] as Listing).toList().map((p) -> new Problem {
+        code = p["code"]
+        ctx = p["ctx"]
       })
     }
 

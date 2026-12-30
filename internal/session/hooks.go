@@ -22,6 +22,9 @@ func (hookReader) HasHierarchicalUris() bool                       { return fals
 func (hookReader) ListElements(url.URL) ([]pkl.PathElement, error) { return nil, nil }
 
 func (r hookReader) Read(u url.URL) ([]byte, error) {
+	if r.s.ws.NoHooks {
+		return nil, fmt.Errorf("bark-hook:%s: hooks are disabled by --no-hooks", u.Opaque)
+	}
 	decl, ok := r.s.hookDecls[u.Opaque]
 	if !ok {
 		return nil, fmt.Errorf("bark-hook:%s: no such hook in the barkfile's hooks", u.Opaque)

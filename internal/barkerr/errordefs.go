@@ -5,13 +5,16 @@ package barkerr
 import "fmt"
 
 var (
-	NotInRepo           = defineError[NotInRepoCtx]("NOT_IN_REPO")
-	InvalidOpPath       = defineError[InvalidOpPathCtx]("INVALID_OP_PATH")
-	EmptyInitializer    = defineError[EmptyInitializerCtx]("EMPTY_INITIALIZER")
-	TargetNotInGraph    = defineError[TargetNotInGraphCtx]("TARGET_NOT_IN_GRAPH")
-	UnknownOp           = defineError[UnknownOpCtx]("UNKNOWN_OP")
-	TargetExists        = defineError[TargetExistsCtx]("TARGET_EXISTS")
-	OutputOutsideTarget = defineError[OutputOutsideTargetCtx]("OUTPUT_OUTSIDE_TARGET")
+	NotInRepo             = defineError[NotInRepoCtx]("NOT_IN_REPO")
+	NotABarkfile          = defineError[NotABarkfileCtx]("NOT_A_BARKFILE")
+	UnsupportedAPIVersion = defineError[UnsupportedAPIVersionCtx]("UNSUPPORTED_API_VERSION")
+	VirtualDirExists      = defineError[VirtualDirExistsCtx]("VIRTUAL_DIR_EXISTS")
+	InvalidOpPath         = defineError[InvalidOpPathCtx]("INVALID_OP_PATH")
+	EmptyInitializer      = defineError[EmptyInitializerCtx]("EMPTY_INITIALIZER")
+	TargetNotInGraph      = defineError[TargetNotInGraphCtx]("TARGET_NOT_IN_GRAPH")
+	UnknownOp             = defineError[UnknownOpCtx]("UNKNOWN_OP")
+	TargetExists          = defineError[TargetExistsCtx]("TARGET_EXISTS")
+	OutputOutsideTarget   = defineError[OutputOutsideTargetCtx]("OUTPUT_OUTSIDE_TARGET")
 )
 
 type NotInRepoCtx struct {
@@ -21,6 +24,32 @@ type NotInRepoCtx struct {
 
 func (c NotInRepoCtx) Message() string {
 	return fmt.Sprintf("not in a bark data repo: no %s in %s or any parent", c.Barkfile, c.Cwd)
+}
+
+type NotABarkfileCtx struct {
+	Path string `json:"path"`
+}
+
+func (c NotABarkfileCtx) Message() string {
+	return fmt.Sprintf("%s is not a barkfile: it must amend @bark/Barkfile.pkl", c.Path)
+}
+
+type UnsupportedAPIVersionCtx struct {
+	Barkfile  string `json:"barkfile"`
+	Version   any    `json:"version"` // as the core has it; nil if it has none
+	Supported int    `json:"supported"`
+}
+
+func (c UnsupportedAPIVersionCtx) Message() string {
+	return fmt.Sprintf("%s uses bark core API version %v, but this CLI supports version %d", c.Barkfile, c.Version, c.Supported)
+}
+
+type VirtualDirExistsCtx struct {
+	Path string `json:"path"`
+}
+
+func (c VirtualDirExistsCtx) Message() string {
+	return fmt.Sprintf("%s must not exist: bark uses it for in-memory modules", c.Path)
 }
 
 type InvalidOpPathCtx struct {

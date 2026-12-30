@@ -1,8 +1,10 @@
 package coretypes
 
+import "encoding/json"
+
 // Problem is something wrong in the user's data repo, found by a run that
 // finished. It is data, not a Go error: see barkerr for those.
-// Mirrors Error in core/sys/postprocess.pkl.
+// Mirrors Problem in core/sys/postprocess.pkl.
 type Problem struct {
 	Code string `json:"code"`
 	Ctx  any    `json:"ctx"`
@@ -14,7 +16,15 @@ type Problem struct {
 type Metadata struct {
 	// ManifestIndex is keyed by manifest id.
 	ManifestIndex map[string]ManifestIndexEntry `json:"manifestIndex"`
-	Errors        []Problem                     `json:"errors"`
+	Problems      []Problem                     `json:"problems"`
+}
+
+// Result is what the checks made of the projection and metadata. Any errors fail the run.
+// Mirrors Result in core/sys/postprocess.pkl.
+type Result struct {
+	Errors []Problem `json:"errors"`
+	// Checks is each check's data, by check name.
+	Checks map[string]json.RawMessage `json:"checks"`
 }
 
 // ManifestIndexEntry is one manifest and the target it describes.
@@ -25,3 +35,5 @@ type ManifestIndexEntry struct {
 	Target       string `json:"target"`
 	IsDir        bool   `json:"isDir"`
 }
+
+type ManifestIndex map[string]ManifestIndexEntry
