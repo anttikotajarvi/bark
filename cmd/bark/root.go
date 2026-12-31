@@ -3,11 +3,9 @@ package main
 import (
 	"encoding/json"
 	"fmt"
-	"path"
 
 	"github.com/spf13/cobra"
 
-	"github.com/anttikotajarvi/bark/internal/coretypes"
 	"github.com/anttikotajarvi/bark/internal/engine"
 	"github.com/anttikotajarvi/bark/internal/ops"
 	"github.com/anttikotajarvi/bark/internal/workspace"
@@ -62,7 +60,11 @@ func new_ADD_cmd(f *flags) *cobra.Command {
 				return err
 			}
 			ws.NoHooks = f.noHooks
-			op, err := ops.NewAdd(coretypes.QueryPath(path.Clean(args[0])), initializer)
+			target, err := ws.QueryPath(args[0])
+			if err != nil {
+				return err
+			}
+			op, err := ops.NewAdd(target, initializer)
 			if err != nil {
 				return err
 			}

@@ -1,0 +1,3 @@
+amends "index-schema.pkl"
+
+lotNum = ewLot

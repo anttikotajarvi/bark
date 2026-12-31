@@ -33,3 +33,28 @@ func TestFindWorkspace(t *testing.T) {
 		t.Error("outside a repo: want an error")
 	}
 }
+
+func TestQueryPath(t *testing.T) {
+	root := t.TempDir()
+	lots := &Workspace{Root: root, Cwd: filepath.Join(root, "lots")}
+
+	for arg, want := range map[string]string{
+		"L1":                               "lots/L1",
+		"./L1/":                            "lots/L1",
+		"../products/P1":                   "products/P1",
+		".":                                "lots",
+		"..":                               ".",
+		filepath.Join(root, "products/P1"): "products/P1",
+	} {
+		got, err := lots.QueryPath(arg)
+		if err != nil || string(got) != want {
+			t.Errorf("%s: got %q, %v; want %q", arg, got, err, want)
+		}
+	}
+
+	for _, arg := range []string{"../../x", filepath.Dir(root)} {
+		if got, err := lots.QueryPath(arg); err == nil {
+			t.Errorf("%s: got %q, want an error", arg, got)
+		}
+	}
+}

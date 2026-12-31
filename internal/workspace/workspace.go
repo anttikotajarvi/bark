@@ -9,6 +9,7 @@ import (
 
 	"github.com/anttikotajarvi/bark/internal/barkerr"
 	"github.com/anttikotajarvi/bark/internal/constants"
+	"github.com/anttikotajarvi/bark/internal/coretypes"
 )
 
 // Workspace is the data repo a command runs in.
@@ -39,6 +40,19 @@ func Find(cwd string) (*Workspace, error) {
 		}
 		dir = parent
 	}
+}
+
+// QueryPath turns a path typed in Cwd into a QueryPath. Absolute paths work too.
+func (w *Workspace) QueryPath(arg string) (coretypes.QueryPath, error) {
+	abs := arg
+	if !filepath.IsAbs(abs) {
+		abs = filepath.Join(w.Cwd, arg)
+	}
+	rel, err := filepath.Rel(w.Root, abs)
+	if err != nil || !filepath.IsLocal(rel) {
+		return "", barkerr.PathOutsideRepo(barkerr.PathOutsideRepoCtx{Path: arg, Root: w.Root})
+	}
+	return coretypes.QueryPath(filepath.ToSlash(rel)), nil
 }
 
 // FromCwd is Find from the working directory.

@@ -6,6 +6,7 @@ import "fmt"
 
 var (
 	NotInRepo             = defineError[NotInRepoCtx]("NOT_IN_REPO")
+	PathOutsideRepo       = defineError[PathOutsideRepoCtx]("PATH_OUTSIDE_REPO")
 	NotABarkfile          = defineError[NotABarkfileCtx]("NOT_A_BARKFILE")
 	UnsupportedAPIVersion = defineError[UnsupportedAPIVersionCtx]("UNSUPPORTED_API_VERSION")
 	VirtualDirExists      = defineError[VirtualDirExistsCtx]("VIRTUAL_DIR_EXISTS")
@@ -24,6 +25,15 @@ type NotInRepoCtx struct {
 
 func (c NotInRepoCtx) Message() string {
 	return fmt.Sprintf("not in a bark data repo: no %s in %s or any parent", c.Barkfile, c.Cwd)
+}
+
+type PathOutsideRepoCtx struct {
+	Path string `json:"path"` // as the user typed it
+	Root string `json:"root"`
+}
+
+func (c PathOutsideRepoCtx) Message() string {
+	return fmt.Sprintf("%s is outside the data repo %s", c.Path, c.Root)
 }
 
 type NotABarkfileCtx struct {

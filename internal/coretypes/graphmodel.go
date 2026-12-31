@@ -15,7 +15,7 @@ func init() {
 	pkl.RegisterMappingFor[CollectionNode]("bark.sys.graphModel#CollectionNode")
 }
 
-// QueryPath is a path in the graph, as the user names it: "products/P1", "lots/L1".
+// QueryPath is a path in the graph, always from the repo root: "products/P1", "lots/L1".
 // Not a path on disk: a Table entry's file is the QueryPath plus ".pkl".
 type QueryPath string
 
