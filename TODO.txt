@@ -14,7 +14,7 @@ BUGS:
 
 
 SYSTEM:
-  - FIX: relative query paths
+  X FIX: relative query paths
   - EXTEND: CLI
     - ADD: autocomplete
     - ADD: `bark init`
