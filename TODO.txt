@@ -1,0 +1,105 @@
+BUGS:
+  - FIX: `bark add` fails with "Cannot find property `config`"
+    > internal/engine/proc_add.go reads `config`, it must be `module.config` like in project.go. Same for `graph` there.
+    > With that and the Windows paths patched in a scratch copy, add worked for products, logs and lots.
+  - FIX: opening a repo on Windows
+    > `bark project` on example fails: "Cannot find module file://C:%5CUsers...PklProject". `add` opens the repo the same way.
+    > Cause: pkl-go only treats paths starting with `/` as absolute, so it puts the current folder in front of `C:\...`.
+    > Fix: build the `file:///C:/...` address ourselves for `pkl.FileSource` and `pkl.LoadProject` in internal/session/session.go.
+  - FIX: broken Go tests
+    - FIX: internal/session
+      > Doesn't compile: old `Open` signature, and `s.Barkfile` is gone.
+    - FIX: internal/stagefs
+      > `TestChanges` fails on Windows: the test passes backslash paths, the code expects `/`.
+
+
+SYSTEM:
+
+  - EXTEND: CLI
+    - ADD: autocomplete
+    - ADD: `bark init`
+      > Important. Sets up a new bark repo. The old init.pkl and template are gone, with no replacement.
+      > Safe to rerun: never overwrites an existing config. Stops with a clear message if the repo is already set up.
+      - CREATE: `.bark` folder with a default bark.pkl
+      - ADD: `bark` dependency to PklProject
+        > No PklProject: create one. Existing one: add the dependency and leave the rest alone.
+        > No need to download bark core.
+      - PRINT: short next steps
+        > Tell the user to run `pkl project resolve`. `@bark/` imports fail until then. Init does not run it.
+    - ADD: way to run raw operations
+    - ADD: `bark update`
+      > One command that updates both the CLI and the bark core version in the repo's PklProject, so they stay in step.
+      > Needs released CLI binaries first, see "RELEASE: bark".
+  - ADD: scripts
+  - ADD: fractional projection
+  - ADD: move and remove operations
+    > Safe way to mutate the data: graph-aware, keeps track of imports.
+    - INVESTIGATE: import tracking
+      > Bark has none now. `pkl analyze imports` gives the graph of which file imports which, and follows `amends`.
+      > It must run inside the project folder.
+      > It gives file URIs only, not positions in the source.
+      > Glob imports, like the one in bark.pkl, list every match. A move can change them with no import line to rewrite.
+    - INVESTIGATE: move
+      > The important one. Should maybe update references and imports.
+      > The graph shows which files point at the moved one. Rewriting the import lines is on us.
+      > The moved file's own relative imports need updating too.
+    - INVESTIGATE: remove
+      > How does it differ from deleting files normally?
+      > Idea: refuse or warn if something still imports the file.
+  - ADD: typed manifests
+  - ADD: hook approval
+    > Important. Any declared hook runs without asking now.
+    - REPLAN: design
+      > docs/008-hooks.md has the old one: prompt, stored fingerprints, `--approve-hooks`.
+      > It was made when the plan for arbitrary code execution was very different.
+  - BUILD: tests
+    - FIGURE OUT: test suite
+    - PORT: end-to-end tests to Go
+      > tests/basic and tests/invalid-manifest still expect the old Pkl pipeline output. The engine has no tests.
+  - RELEASE: bark
+    > Wrap the whole thing up. Comes after tests.
+    - DECIDE: license
+      > The repo has none now.
+    - ADD: CLI binaries to release.yml
+      > It only publishes the Pkl package now.
+    - UPDATE: Pkl version in release.yml
+      > It uses 0.31.0, local is 0.32.2.
+
+AUXILIARY:
+  - CREATE: Git service template
+    > Has the pre-commit hooks: check that the repo projects before letting a commit in.
+  - WRITE: full documentation in Bark
+    > Agent-driven.
+    - REMOVE: old docs
+      > They are stale: README.md describes removed stubs and init.pkl, docs 005, 007 and 008 say nothing is implemented.
+      > Other items here point to docs/007 and docs/008. Carry over what they need first.
+    - DECIDE: how to represent the source of truth
+      > Architectural node system, or traditionally written docs?
+    - ITERATE: over each decision
+    - WRITE: agentic instructions
+  - BUILD: website using Bark as a CMS
+
+
+CHORES:
+  - CONSIDER: are unrestricted Pkl reads a problem?
+    > An untrusted cloned repo could read env vars (`env:`) or reach the network (`https:`) when bark runs on it.
+    > docs/008-hooks.md planned a sandbox that blocks both. No such restriction found in the Go code.
+  - EXTEND: standard library as we go
+    > Low priority. Add things when building the auxiliary stuff shows a need for them. Easy to add.
+    > Only `now` exists. The docs planned `env`, `project` and `args`.
+  - VERIFY: initializers work for collections
+    > Try `bark add lots/L3` in example, which already declares an initializer for lots.
+    > docs/007-entry-initializers.md still lists this as an open question.
+
+
+CANDIDATES:
+  - ADD: reading the files behind manifests (SYSTEM)
+    > Get the actual receipt.pdf through its manifest. Planned shape: `Bark.resource(import("receipt.pdf.manifest.pkl"))`.
+    > The manifest index it needs already exists. The CMS website probably needs this for images and files.
+    > Design in docs/002-manifest-design.md section 12.
+  - ADD: writing the projection to files (SYSTEM)
+    > The old version wrote a typed schema and projection into .bark/output, for the editor and other Pkl files. The new CLI only prints JSON.
+  - ADD: `bark insert` (SYSTEM)
+    > Adds a file at a path that isn't in the graph. `bark add` refuses those. Skip until a real case comes up.
+  - ADD: shorthand for including a group of files as a table (SYSTEM)
+    > Like `asTable(import*("*.pkl"))`. Deferred in docs/002-manifest-design.md section 16. Skip until needed.
