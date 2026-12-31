@@ -39,12 +39,13 @@ func TestQueryPath(t *testing.T) {
 	lots := &Workspace{Root: root, Cwd: filepath.Join(root, "lots")}
 
 	for arg, want := range map[string]string{
-		"L1":                               "lots/L1",
-		"./L1/":                            "lots/L1",
-		"../products/P1":                   "products/P1",
-		".":                                "lots",
-		"..":                               ".",
-		filepath.Join(root, "products/P1"): "products/P1",
+		"L1":             "lots/L1",
+		"./L1/":          "lots/L1",
+		"../products/P1": "products/P1",
+		".":              "lots",
+		"..":             ".",
+		"/products/P1":   "products/P1",
+		"/":              ".",
 	} {
 		got, err := lots.QueryPath(arg)
 		if err != nil || string(got) != want {
@@ -52,7 +53,7 @@ func TestQueryPath(t *testing.T) {
 		}
 	}
 
-	for _, arg := range []string{"../../x", filepath.Dir(root)} {
+	for _, arg := range []string{"../../x", "/../x"} {
 		if got, err := lots.QueryPath(arg); err == nil {
 			t.Errorf("%s: got %q, want an error", arg, got)
 		}

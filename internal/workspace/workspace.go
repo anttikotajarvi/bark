@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/anttikotajarvi/bark/internal/barkerr"
 	"github.com/anttikotajarvi/bark/internal/constants"
@@ -42,13 +43,13 @@ func Find(cwd string) (*Workspace, error) {
 	}
 }
 
-// QueryPath turns a path typed in Cwd into a QueryPath. Absolute paths work too.
+// QueryPath turns a path typed in Cwd into a QueryPath. A leading / means Root, not the filesystem root.
 func (w *Workspace) QueryPath(arg string) (coretypes.QueryPath, error) {
-	abs := arg
-	if !filepath.IsAbs(abs) {
-		abs = filepath.Join(w.Cwd, arg)
+	base := w.Cwd
+	if strings.HasPrefix(arg, "/") {
+		base = w.Root
 	}
-	rel, err := filepath.Rel(w.Root, abs)
+	rel, err := filepath.Rel(w.Root, filepath.Join(base, arg))
 	if err != nil || !filepath.IsLocal(rel) {
 		return "", barkerr.PathOutsideRepo(barkerr.PathOutsideRepoCtx{Path: arg, Root: w.Root})
 	}

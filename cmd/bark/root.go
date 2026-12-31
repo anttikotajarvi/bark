@@ -53,7 +53,10 @@ func new_ADD_cmd(f *flags) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "add <path>",
 		Short: "Create a path in the graph by running its initializer",
-		Args:  cobra.ExactArgs(1),
+		Long: `Create a path in the graph by running its initializer.
+
+<path> is relative to the current directory. A leading / means the data repo root.`,
+		Args: cobra.ExactArgs(1),
 		RunE: func(_ *cobra.Command, args []string) error {
 			ws, err := workspace.FromCwd()
 			if err != nil {
