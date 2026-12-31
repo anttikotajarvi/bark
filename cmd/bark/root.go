@@ -28,7 +28,7 @@ func new_BARK_cmd(f *flags) *cobra.Command {
 	}
 	root.PersistentFlags().BoolVar(&f.noHooks, "no-hooks", false, "fail any hook read, for a reproducible run")
 	root.PersistentFlags().BoolVarP(&f.verbose, "verbose", "v", false, "show error context and causes")
-	root.AddCommand(new_ROOT_cmd(), new_ADD_cmd(f), new_PROJECT_cmd(f))
+	root.AddCommand(new_ROOT_cmd(), new_ADD_cmd(f), new_RUN_cmd(f), new_PROJECT_cmd(f))
 	return root
 }
 
@@ -75,6 +75,28 @@ func new_ADD_cmd(f *flags) *cobra.Command {
 		},
 	}
 	cmd.Flags().StringVar(&initializer, "init", "default", "initializer to run")
+	return cmd
+}
+
+func new_RUN_cmd(f *flags) *cobra.Command {
+	cmd := &cobra.Command{
+		Use:   "run [flags] <script> [args...]",
+		Short: "Run a script from the barkfile",
+		Long: `Run a script from the barkfile.
+
+Everything after <script> goes to the script as is, so bark's own flags go before it.`,
+		Args:                  cobra.MinimumNArgs(1),
+		DisableFlagsInUseLine: true,
+		RunE: func(_ *cobra.Command, args []string) error {
+			ws, err := workspace.FromCwd()
+			if err != nil {
+				return err
+			}
+			ws.NoHooks = f.noHooks
+			return engine.RunScript(ws, args[0], args[1:])
+		},
+	}
+	cmd.Flags().SetInterspersed(false)
 	return cmd
 }
 

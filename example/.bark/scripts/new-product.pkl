@@ -1,0 +1,10 @@
+// Adds empty products: `bark run new-product P8 P9`.
+amends "@bark/Script.pkl"
+
+import "@bark/Ops.pkl"
+
+ops {
+  for (id in module.args) {
+    Ops.add("products/\(id)").init("empty")
+  }
+}

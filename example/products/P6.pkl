@@ -1,0 +1,3 @@
+amends "../.bark/schemas/Product.pkl"
+
+id = "P6"

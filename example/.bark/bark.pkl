@@ -29,6 +29,11 @@ hooks {
   }
 }
 
+// Run with `bark run <name> [args...]`.
+scripts {
+  ["new-product"] = import("scripts/new-product.pkl")
+}
+
 // Nodes: what each place holds and how it starts.
 local company = new Meta.Index { schema = Company }
 

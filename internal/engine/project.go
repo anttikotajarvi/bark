@@ -38,13 +38,11 @@ func FullProject(ws *workspace.Workspace) (projection.Output, error) {
 
 	// `module.` is needed: without it, Pkl doesn't find what the barkfile leaves at its default.
 	var (
-		graph     = &session.Expr[coretypes.Node]{Src: "module.graph"}
-		files     = &session.Expr[[]string]{Src: "module.files.keys.toList()"} // repo-relative
-		config    = &session.Expr[coretypes.Config]{Src: "module.config"}
-		constants = &session.Expr[coretypes.Constants]{Src: "module.constants"}
+		graph = &session.Expr[coretypes.Node]{Src: "module.graph"}
+		files = &session.Expr[[]string]{Src: "module.files.keys.toList()"} // repo-relative
 	)
 
-	if err := s.EvalAll(ctx, s.BarkfileSrc(), graph, files, config, constants); err != nil {
+	if err := s.EvalAll(ctx, s.BarkfileSrc(), graph, files); err != nil {
 		return projection.Output{}, err
 	}
 
@@ -59,7 +57,7 @@ func FullProject(ws *workspace.Workspace) (projection.Output, error) {
 		var problems []coretypes.Problem // reused per step; append copies them into meta.Problems
 
 		// Build manifest index
-		meta.ManifestIndex, problems, err = manifestIndex(ctx, s, config.Val.CoreRoot, constants.Val.ManifestSuffix)
+		meta.ManifestIndex, problems, err = manifestIndex(ctx, s, s.BfConfig().CoreRoot, s.BfConstants().ManifestSuffix)
 		if err != nil {
 			return projection.Output{}, err
 		}
@@ -75,7 +73,7 @@ func FullProject(ws *workspace.Workspace) (projection.Output, error) {
 
 		// Build dir tree struct
 		var clashes []string
-		tree, clashes = codegen.BuildTree(files.Val, dirs, constants.Val.IndexFilename, s.ImportPath)
+		tree, clashes = codegen.BuildTree(files.Val, dirs, s.BfConstants().IndexFilename, s.ImportPath)
 		if len(clashes) > 0 {
 			meta.Problems = append(meta.Problems, coretypes.Problem{Code: "NAME_CLASH", Ctx: nameClashCtx{Paths: clashes}})
 		}
@@ -93,7 +91,7 @@ func FullProject(ws *workspace.Workspace) (projection.Output, error) {
 		outputMod = s.Module("output.pkl", codegen.RenderOutput(codegen.OutputParams{
 			Graph:          graph.Val,
 			Tree:           tree,
-			CoreRoot:       config.Val.CoreRoot,
+			CoreRoot:       s.BfConfig().CoreRoot,
 			BarkfileImport: barkImportPath,
 			MetadataJSON:   string(metaJSON),
 		}, s.SchemaImportPath))

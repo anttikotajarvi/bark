@@ -17,18 +17,7 @@ import (
 	"github.com/anttikotajarvi/bark/internal/stagefs"
 )
 
-var (
-	graph  = &session.Expr[coretypes.Node]{Src: "graph"}
-	config = &session.Expr[coretypes.Config]{Src: "config"}
-)
-
-var addManifest = procManifest{barkfileExpressions: []session.AnyExpr{config}}
-
-func Add(ctx context.Context, s *session.Session, op *ops.AddOp, bfCache *session.EvalCache) error {
-	cfg, err := session.Get(bfCache, config)
-	if err != nil {
-		return err
-	}
+func Add(ctx context.Context, s *session.Session, op *ops.AddOp) error {
 	barkImportPath := s.ImportPath(constants.BarkfilePath)
 	target := op.Path
 	var info *pathInfo
@@ -37,7 +26,7 @@ func Add(ctx context.Context, s *session.Session, op *ops.AddOp, bfCache *sessio
 import %s as barkfile
 import "%scli/pathResolver.pkl"`,
 			session.PklString(barkImportPath),
-			cfg.CoreRoot))
+			s.BfConfig().CoreRoot))
 		expr := fmt.Sprintf("pathResolver.resolvePath(barkfile.graph, %s)", session.PklString(string(target)))
 		if err := s.Eval(ctx, mod, expr, &info); err != nil {
 			return err
@@ -66,7 +55,7 @@ import "%scli/pathResolver.pkl"`,
 		mod := s.Module("add.pkl", fmt.Sprintf(`
 		import %s as barkfile
 		import "%scli/initialize.pkl"
-		`, session.PklString(barkImportPath), cfg.CoreRoot))
+		`, session.PklString(barkImportPath), s.BfConfig().CoreRoot))
 		expr := fmt.Sprintf("initialize.initialize(barkfile, %s, %s)", session.PklString(filepath.ToSlash(string(target))), session.PklString(name))
 
 		if err := s.Eval(ctx, mod, expr, &raw); err != nil {

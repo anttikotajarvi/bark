@@ -1,0 +1,11 @@
+/// A script: decides which operations to run. Amend in its own file and add it to the
+/// barkfile's `scripts`.
+module bark.Script
+
+import "Ops.pkl"
+
+/// What follows the name in `bark run <name> [args...]`. Read it as `module.args`.
+args: List<String> = List()
+
+/// Operations to run, in order.
+ops: Listing<Ops.Op>

@@ -2,16 +2,24 @@
 /// Rendered as JSON for the CLI.
 module bark.Ops
 
-/// Any operation. A union, so new kinds slot in.
-typealias Op = Add
+/// Any operation. A closed union: scripts can't add their own kinds.
+typealias Op = AddOp   // later: AddOp | RmOp | MvOp
+
+abstract class BaseOp {
+  /// Which kind of operation this is, for the CLI.
+  fixed op: String
+}
 
 /// Creates `path` by running one of its initializers.
-class Add {
+class AddOp extends BaseOp {
   fixed op = "add"
   /// Repo-relative graph path, e.g. "products/P1"; no ".pkl".
   path: String
   initializer: String = "default"
+
+  /// This op with initializer `name`.
+  function init(name: String): AddOp = (this) { initializer = name }
 }
 
-/// Pkl has no optional parameters: amend the result to set `initializer`.
-function add(target: String): Add = new Add { path = target }
+// The parameter can't be called `path`: inside the object that name is the property itself.
+function add(target: String): AddOp = new AddOp { path = target }

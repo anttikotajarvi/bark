@@ -7,6 +7,7 @@ import "Config.pkl"
 import "Constants.pkl"
 import "Meta.pkl"
 import "Hooks.pkl"
+import "Script.pkl"
 import "sys/postprocess.pkl"
 import "sys/constants.pkl" as sys
 import "defaults/checks.pkl" as defaultChecks
@@ -46,6 +47,9 @@ hidden checks: Mapping<String, postprocess.Check> = new {
   ["preprocessCoherence"] = defaultChecks.preprocessCoherence
   ["manifestCoherence"] = defaultChecks.manifestCoherence
 }
+
+/// User defined scripts, by name. Run with `bark run <name>`.
+hidden scripts: Mapping<String, Script> = new {}
 
 /// `pkl eval` on the barkfile shows what bark uses: import paths and check names, not their values.
 output {

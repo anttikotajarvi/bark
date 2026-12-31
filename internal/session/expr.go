@@ -86,29 +86,3 @@ func splitDynamic(raw []byte) (map[string]msgpack.RawMessage, error) {
 	}
 	return vals, nil
 }
-
-// ========================================================
-// Evaluation cache
-// ========================================================
-
-type EvalCache struct {
-	done map[AnyExpr]struct{}
-}
-
-// NewEvalCache is called by run after EvalAll.
-func NewEvalCache(exprs ...AnyExpr) *EvalCache {
-	c := &EvalCache{done: make(map[AnyExpr]struct{}, len(exprs))}
-	for _, e := range exprs {
-		c.done[e] = struct{}{}
-	}
-	return c
-}
-
-// Get returns e's value, or an error if e was not in the evaluated batch.
-func Get[T any](c *EvalCache, e *Expr[T]) (T, error) {
-	if _, ok := c.done[e]; !ok {
-		var zero T
-		return zero, fmt.Errorf("expression %q was not evaluated", e.Src)
-	}
-	return e.Val, nil
-}

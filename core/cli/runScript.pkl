@@ -1,0 +1,9 @@
+/// `bark run`: evaluates a script to its operations. Called by the CLI, not by users.
+module bark.cli.runScript
+
+import "../Barkfile.pkl"
+
+/// The operations of script `name` run with `scriptArgs`, as a JSON array.
+/// The CLI checks that `name` exists.
+function runScript(barkfile: Barkfile, name: String, scriptArgs: List<String>): String =
+  new JsonRenderer { indent = "" }.renderValue((barkfile.scripts[name]) { args = scriptArgs }.ops)

@@ -2,7 +2,10 @@
 
 package barkerr
 
-import "fmt"
+import (
+	"fmt"
+	"strings"
+)
 
 var (
 	NotInRepo             = defineError[NotInRepoCtx]("NOT_IN_REPO")
@@ -16,6 +19,7 @@ var (
 	UnknownOp             = defineError[UnknownOpCtx]("UNKNOWN_OP")
 	TargetExists          = defineError[TargetExistsCtx]("TARGET_EXISTS")
 	OutputOutsideTarget   = defineError[OutputOutsideTargetCtx]("OUTPUT_OUTSIDE_TARGET")
+	ScriptNotFound        = defineError[ScriptNotFoundCtx]("SCRIPT_NOT_FOUND")
 )
 
 type NotInRepoCtx struct {
@@ -110,4 +114,16 @@ type OutputOutsideTargetCtx struct {
 
 func (c OutputOutsideTargetCtx) Message() string {
 	return fmt.Sprintf("%s: initializer %s writes outside it: %s", c.Target, c.Initializer, c.Path)
+}
+
+type ScriptNotFoundCtx struct {
+	Name    string   `json:"name"`
+	Scripts []string `json:"scripts"` // what the barkfile declares
+}
+
+func (c ScriptNotFoundCtx) Message() string {
+	if len(c.Scripts) == 0 {
+		return fmt.Sprintf("no script %q: the barkfile declares none", c.Name)
+	}
+	return fmt.Sprintf("no script %q: the barkfile declares %s", c.Name, strings.Join(c.Scripts, ", "))
 }

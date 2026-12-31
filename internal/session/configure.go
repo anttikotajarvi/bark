@@ -12,14 +12,16 @@ import (
 // configure sets up the session from the barkfile. Run it after checkBarkfile.
 func (s *Session) configure(ctx context.Context) error {
 	var (
-		decls  = &Expr[map[string]hooks.Decl]{Src: "module.hooks"}
-		config = &Expr[coretypes.Config]{Src: "module.config"}
+		decls     = &Expr[map[string]hooks.Decl]{Src: "module.hooks"}
+		config    = &Expr[coretypes.Config]{Src: "module.config"}
+		constants = &Expr[coretypes.Constants]{Src: "module.constants"}
 	)
-	if err := s.EvalAll(ctx, s.barkfileSrc, decls, config); err != nil {
+	if err := s.EvalAll(ctx, s.barkfileSrc, decls, config, constants); err != nil {
 		return err
 	}
 	s.hookDecls = decls.Val
-	s.coreRoot = config.Val.CoreRoot
+	s.bfConfig = config.Val
+	s.bfConstants = constants.Val
 	return nil
 }
 

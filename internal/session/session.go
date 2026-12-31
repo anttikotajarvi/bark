@@ -16,6 +16,7 @@ import (
 
 	"github.com/anttikotajarvi/bark/internal/barkerr"
 	"github.com/anttikotajarvi/bark/internal/constants"
+	"github.com/anttikotajarvi/bark/internal/coretypes"
 	"github.com/anttikotajarvi/bark/internal/hooks"
 	"github.com/anttikotajarvi/bark/internal/stagefs"
 	"github.com/anttikotajarvi/bark/internal/std"
@@ -29,9 +30,11 @@ type Session struct {
 	root        *os.Root // the data repo root
 	fs          *stagefs.FS
 	barkfileSrc *pkl.ModuleSource
-	// hookDecls are the barkfile's hooks. Set from the barkfile.
-	hookDecls map[string]hooks.Decl
-	coreRoot  string // set from the barkfile
+
+	// From the barkfile, set by configure.
+	hookDecls   map[string]hooks.Decl
+	bfConfig    coretypes.Config
+	bfConstants coretypes.Constants
 
 	// side builds hook commands, started lazily; ev is blocked during a read.
 	sideOpts    []func(*pkl.EvaluatorOptions)
@@ -111,6 +114,16 @@ func (s *Session) Close() error {
 // Eval evaluates expr inside mod and decodes the result into out.
 func (s *Session) Eval(ctx context.Context, mod *pkl.ModuleSource, expr string, out any) error {
 	return s.ev.EvaluateExpression(ctx, mod, expr, out)
+}
+
+// BfConfig is the barkfile's config.
+func (s *Session) BfConfig() coretypes.Config {
+	return s.bfConfig
+}
+
+// BfConstants is the barkfile's constants.
+func (s *Session) BfConstants() coretypes.Constants {
+	return s.bfConstants
 }
 
 func (s *Session) BarkfileSrc() *pkl.ModuleSource {
