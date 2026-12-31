@@ -12,9 +12,15 @@ import (
 	"github.com/anttikotajarvi/bark/internal/session"
 )
 
-func scriptOps(ctx context.Context, s *session.Session, name string, args []string) ([]ops.Op, error) {
+func scriptNames(ctx context.Context, s *session.Session) ([]string, error) {
 	var names []string
-	if err := s.Eval(ctx, s.BarkfileSrc(), "module.scripts.keys.toList()", &names); err != nil {
+	err := s.Eval(ctx, s.BarkfileSrc(), "module.scripts.keys.toList()", &names)
+	return names, err
+}
+
+func scriptOps(ctx context.Context, s *session.Session, name string, args []string) ([]ops.Op, error) {
+	names, err := scriptNames(ctx, s)
+	if err != nil {
 		return nil, err
 	}
 	if !slices.Contains(names, name) {

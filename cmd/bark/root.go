@@ -56,7 +56,8 @@ func new_ADD_cmd(f *flags) *cobra.Command {
 		Long: `Create a path in the graph by running its initializer.
 
 <path> is relative to the current directory. A leading / means the data repo root.`,
-		Args: cobra.ExactArgs(1),
+		Args:              cobra.ExactArgs(1),
+		ValidArgsFunction: completePath,
 		RunE: func(_ *cobra.Command, args []string) error {
 			ws, err := workspace.FromCwd()
 			if err != nil {
@@ -75,6 +76,7 @@ func new_ADD_cmd(f *flags) *cobra.Command {
 		},
 	}
 	cmd.Flags().StringVar(&initializer, "init", "default", "initializer to run")
+	cmd.RegisterFlagCompletionFunc("init", completeInitializer)
 	return cmd
 }
 
@@ -86,6 +88,7 @@ func new_RUN_cmd(f *flags) *cobra.Command {
 
 Everything after <script> goes to the script as is, so bark's own flags go before it.`,
 		Args:                  cobra.MinimumNArgs(1),
+		ValidArgsFunction:     completeScript,
 		DisableFlagsInUseLine: true,
 		RunE: func(_ *cobra.Command, args []string) error {
 			ws, err := workspace.FromCwd()

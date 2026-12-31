@@ -17,20 +17,25 @@ import (
 	"github.com/anttikotajarvi/bark/internal/stagefs"
 )
 
+// resolvePath is what target is in the graph; nil if the graph declares nothing there.
+func resolvePath(ctx context.Context, s *session.Session, target coretypes.QueryPath) (*pathInfo, error) {
+	mod := s.Module("resolve.pkl", fmt.Sprintf(`
+import %s as barkfile
+import "%scli/pathResolver.pkl"`,
+		session.PklString(s.ImportPath(constants.BarkfilePath)), s.BfConfig().CoreRoot))
+	expr := fmt.Sprintf("pathResolver.resolvePath(barkfile.graph, %s)", session.PklString(string(target)))
+
+	var info *pathInfo
+	err := s.Eval(ctx, mod, expr, &info)
+	return info, err
+}
+
 func Add(ctx context.Context, s *session.Session, op *ops.AddOp) error {
 	barkImportPath := s.ImportPath(constants.BarkfilePath)
 	target := op.Path
-	var info *pathInfo
-	{
-		mod := s.Module("resolve.pkl", fmt.Sprintf(`
-import %s as barkfile
-import "%scli/pathResolver.pkl"`,
-			session.PklString(barkImportPath),
-			s.BfConfig().CoreRoot))
-		expr := fmt.Sprintf("pathResolver.resolvePath(barkfile.graph, %s)", session.PklString(string(target)))
-		if err := s.Eval(ctx, mod, expr, &info); err != nil {
-			return err
-		}
+	info, err := resolvePath(ctx, s, target)
+	if err != nil {
+		return err
 	}
 
 	// i.e. target not in graph

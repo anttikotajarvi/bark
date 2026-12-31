@@ -15,8 +15,9 @@ BUGS:
 
 SYSTEM:
   X FIX: relative query paths
+  X ADD: scripts
   - EXTEND: CLI
-    - ADD: autocomplete
+    X ADD: autocomplete
     - ADD: `bark init`
       > Important. Sets up a new bark repo. The old init.pkl and template are gone, with no replacement.
       > Safe to rerun: never overwrites an existing config. Stops with a clear message if the repo is already set up.
@@ -30,7 +31,6 @@ SYSTEM:
     - ADD: `bark update`
       > One command that updates both the CLI and the bark core version in the repo's PklProject, so they stay in step.
       > Needs released CLI binaries first, see "RELEASE: bark".
-  - ADD: scripts
   - ADD: fractional projection
   - ADD: move and remove operations
     > Safe way to mutate the data: graph-aware, keeps track of imports.
