@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"os"
 
 	"github.com/spf13/cobra"
 
@@ -30,8 +31,37 @@ func new_BARK_cmd(f *flags) *cobra.Command {
 	}
 	root.PersistentFlags().BoolVar(&f.noHooks, "no-hooks", false, "fail any hook read, for a reproducible run")
 	root.PersistentFlags().BoolVarP(&f.verbose, "verbose", "v", false, "show error context and causes")
-	root.AddCommand(new_ROOT_cmd(), new_ADD_cmd(f), new_RUN_cmd(f), new_PROJECT_cmd(f))
+	root.AddCommand(new_INIT_cmd(), new_ROOT_cmd(), new_ADD_cmd(f), new_RUN_cmd(f), new_PROJECT_cmd(f))
 	return root
+}
+
+func new_INIT_cmd() *cobra.Command {
+	var only string
+	cmd := &cobra.Command{
+		Use:   "init",
+		Short: "Set up the current directory as a data repo",
+		Long: `Set up the current directory as a data repo.
+
+Creates PklProject with the bark dependency, and .bark/bark.pkl. Existing files are
+kept; an existing PklProject only gains the dependency.`,
+		// Checks --only here, so a bad value counts as a usage mistake.
+		Args: func(cmd *cobra.Command, args []string) error {
+			if only != "" && only != "repo" && only != "bark" {
+				return fmt.Errorf("--only must be repo or bark, not %q", only)
+			}
+			return cobra.NoArgs(cmd, args)
+		},
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			cwd, err := os.Getwd()
+			if err != nil {
+				return err
+			}
+			return engine.Init(cwd, only != "bark", only != "repo", cmd.OutOrStdout())
+		},
+	}
+	cmd.Flags().StringVar(&only, "only", "", "set up just one part: repo (PklProject) or bark (.bark/)")
+	cmd.RegisterFlagCompletionFunc("only", cobra.FixedCompletions([]string{"repo", "bark"}, cobra.ShellCompDirectiveNoFileComp))
+	return cmd
 }
 
 func new_ROOT_cmd() *cobra.Command {

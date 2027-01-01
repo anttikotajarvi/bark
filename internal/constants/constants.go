@@ -14,4 +14,10 @@ const (
 
 	// APIVersion is the core API version this CLI supports.
 	APIVersion = 1
+
+	// CoreVersion is the core release `bark init` depends on. Bump it with core/PklProject.
+	CoreVersion = "0.2.0"
+
+	// CorePackageURI is that release's package.
+	CorePackageURI = "package://github.com/anttikotajarvi/bark/releases/download/v" + CoreVersion + "/bark-core@" + CoreVersion
 )

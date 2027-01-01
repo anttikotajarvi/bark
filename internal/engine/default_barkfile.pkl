@@ -1,0 +1,17 @@
+// Barkfile: the data repo's layout and bark's configuration. Written by `bark init`; edit freely.
+// Globs and `read` resolve relative to this file.
+amends "@bark/Barkfile.pkl"
+
+import "@bark/Meta.pkl"
+
+// Every Pkl file in the data repo except bark's own.
+imports = without(import*("../**.pkl"), List(".bark"))
+
+config {
+  // How generated files refer to the core: through this project's `bark` dependency.
+  coreRoot = "@bark/"
+}
+
+// What the data repo holds, e.g. `["products"] = new Meta.Table { schema = Product }`.
+graph = new Meta.Dir { children {
+} }

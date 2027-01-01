@@ -24,6 +24,8 @@ var (
 	OutputOutsideTarget   = defineError[OutputOutsideTargetCtx]("OUTPUT_OUTSIDE_TARGET")
 	ScriptNotFound        = defineError[ScriptNotFoundCtx]("SCRIPT_NOT_FOUND")
 	ProjectionErrors      = defineError[ProjectionErrorsCtx]("PROJECTION_ERRORS")
+	DependencyNotAdded    = defineError[DependencyNotAddedCtx]("DEPENDENCY_NOT_ADDED")
+	ResolveFailed         = defineError[ResolveFailedCtx]("RESOLVE_FAILED")
 )
 
 type NotInRepoCtx struct {
@@ -147,4 +149,22 @@ func (c ProjectionErrorsCtx) Message() string {
 		fmt.Fprintf(&b, "\n  %s %s", p.Code, ctx)
 	}
 	return b.String()
+}
+
+type DependencyNotAddedCtx struct {
+	Path  string `json:"path"`
+	Entry string `json:"entry"` // the line to add by hand
+}
+
+func (c DependencyNotAddedCtx) Message() string {
+	return fmt.Sprintf("can't edit %s safely, so nothing was written. Add this to its dependencies and run init again:\n  %s", c.Path, c.Entry)
+}
+
+type ResolveFailedCtx struct {
+	Dir    string `json:"dir"`
+	Output string `json:"output"` // what pkl printed
+}
+
+func (c ResolveFailedCtx) Message() string {
+	return fmt.Sprintf("the files are in place, but `pkl project resolve` failed in %s. Run it again before using bark.\n%s", c.Dir, c.Output)
 }
