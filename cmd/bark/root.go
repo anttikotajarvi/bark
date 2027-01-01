@@ -6,6 +6,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/anttikotajarvi/bark/internal/barkerr"
 	"github.com/anttikotajarvi/bark/internal/engine"
 	"github.com/anttikotajarvi/bark/internal/ops"
 	"github.com/anttikotajarvi/bark/internal/workspace"
@@ -107,7 +108,10 @@ func new_PROJECT_cmd(f *flags) *cobra.Command {
 	return &cobra.Command{
 		Use:   "project",
 		Short: "Project the data repo and print the output as JSON",
-		Args:  cobra.NoArgs,
+		Long: `Project the data repo and print the output as JSON.
+
+Fails if the checks raise errors, but still prints the output.`,
+		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			ws, err := workspace.FromCwd()
 			if err != nil {
@@ -121,7 +125,13 @@ func new_PROJECT_cmd(f *flags) *cobra.Command {
 			enc := json.NewEncoder(cmd.OutOrStdout())
 			enc.SetIndent("", "  ")
 			enc.SetEscapeHTML(false)
-			return enc.Encode(out)
+			if err := enc.Encode(out); err != nil {
+				return err
+			}
+			if len(out.Result.Errors) > 0 {
+				return barkerr.ProjectionErrors(barkerr.ProjectionErrorsCtx{Errors: out.Result.Errors})
+			}
+			return nil
 		},
 	}
 }

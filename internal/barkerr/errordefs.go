@@ -3,8 +3,11 @@
 package barkerr
 
 import (
+	"encoding/json"
 	"fmt"
 	"strings"
+
+	"github.com/anttikotajarvi/bark/internal/coretypes"
 )
 
 var (
@@ -20,6 +23,7 @@ var (
 	TargetExists          = defineError[TargetExistsCtx]("TARGET_EXISTS")
 	OutputOutsideTarget   = defineError[OutputOutsideTargetCtx]("OUTPUT_OUTSIDE_TARGET")
 	ScriptNotFound        = defineError[ScriptNotFoundCtx]("SCRIPT_NOT_FOUND")
+	ProjectionErrors      = defineError[ProjectionErrorsCtx]("PROJECTION_ERRORS")
 )
 
 type NotInRepoCtx struct {
@@ -126,4 +130,21 @@ func (c ScriptNotFoundCtx) Message() string {
 		return fmt.Sprintf("no script %q: the barkfile declares none", c.Name)
 	}
 	return fmt.Sprintf("no script %q: the barkfile declares %s", c.Name, strings.Join(c.Scripts, ", "))
+}
+
+type ProjectionErrorsCtx struct {
+	Errors []coretypes.Problem `json:"errors"` // what the checks raised
+}
+
+func (c ProjectionErrorsCtx) Message() string {
+	var b strings.Builder
+	fmt.Fprintf(&b, "the checks raised %d error(s)", len(c.Errors))
+	for _, p := range c.Errors {
+		ctx, err := json.Marshal(p.Ctx)
+		if err != nil {
+			ctx = []byte(err.Error())
+		}
+		fmt.Fprintf(&b, "\n  %s %s", p.Code, ctx)
+	}
+	return b.String()
 }
