@@ -1,4 +1,4 @@
-name: Release pkl package
+name: Release
 
 on:
   push:
@@ -22,6 +22,10 @@ jobs:
           chmod +x pkl
           sudo mv pkl /usr/local/bin/pkl
 
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
       - name: Check tag matches package version
         run: |
           version=$(pkl eval -x package.version core/PklProject)
@@ -30,8 +34,23 @@ jobs:
             exit 1
           fi
 
-      - name: Package
+      - name: Test
+        run: |
+          pkl project resolve example
+          go test ./...
+
+      - name: Package core
         run: pkl project package core --output-path dist
+
+      - name: Build CLI
+        env:
+          CGO_ENABLED: 0
+        run: |
+          for target in linux/amd64 linux/arm64 darwin/arm64; do
+            GOOS=${target%/*} GOARCH=${target#*/} go build -trimpath \
+              -ldflags "-X main.version=${GITHUB_REF_NAME}" \
+              -o "dist/bark-${target%/*}-${target#*/}" ./cmd/bark
+          done
 
       - name: Publish release
         env:

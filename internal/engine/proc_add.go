@@ -99,10 +99,14 @@ func Add(ctx context.Context, s *session.Session, op *ops.AddOp) error {
 		}
 	}
 
-	// A node is its directory, even when no file went in it.
+	// A node is its directory. Git drops empty ones, so keep it with a file.
 	if !info.IsFile {
-		if err := s.FS().MkdirAll(info.FilePath); err != nil {
+		if ok, err := s.FS().Exists(info.FilePath); err != nil {
 			return err
+		} else if !ok {
+			if err := s.FS().WriteNew(path.Join(info.FilePath, ".gitkeep"), ""); err != nil {
+				return err
+			}
 		}
 	}
 

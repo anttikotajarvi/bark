@@ -23,6 +23,7 @@ func new_BARK_cmd(f *flags) *cobra.Command {
 	root := &cobra.Command{
 		Use:              "bark",
 		Short:            "Work with a bark data repo",
+		Version:          bark_VERSION(),
 		SilenceUsage:     true, // errors are not usage mistakes
 		SilenceErrors:    true, // report prints them
 		PersistentPreRun: func(*cobra.Command, []string) { f.ran = true },
