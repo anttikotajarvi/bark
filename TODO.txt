@@ -18,14 +18,14 @@ SYSTEM:
   X ADD: scripts
   - EXTEND: CLI
     X ADD: autocomplete
-    - ADD: `bark init`
+    x ADD: `bark init`
       > Important. Sets up a new bark repo. The old init.pkl and template are gone, with no replacement.
       > Safe to rerun: never overwrites an existing config. Stops with a clear message if the repo is already set up.
-      - CREATE: `.bark` folder with a default bark.pkl
-      - ADD: `bark` dependency to PklProject
+      x CREATE: `.bark` folder with a default bark.pkl
+      x ADD: `bark` dependency to PklProject
         > No PklProject: create one. Existing one: add the dependency and leave the rest alone.
         > No need to download bark core.
-      - PRINT: short next steps
+      x PRINT: short next steps
         > Tell the user to run `pkl project resolve`. `@bark/` imports fail until then. Init does not run it.
     - ADD: way to run raw operations
     - ADD: `bark update`
