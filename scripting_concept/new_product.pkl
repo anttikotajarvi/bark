@@ -1,7 +1,0 @@
-amends "Script.pkl"
-import "Ops.pkl" as Ops
-local function NewProductId() = "*random_id*"
-
-ops {
-  Ops.add("products/\(NewProductId())").init("default")
-}
