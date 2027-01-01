@@ -50,18 +50,6 @@ target = "receipt.pdf"
 description = "Supplier receipt."
 ```
 
-### Undecided details
-
-The final import path for the Bark manifest type is not locked.
-
-Example placeholders:
-
-```pkl
-amends "@bark/Manifest.pkl"
-amends "@bark/std/Manifest.pkl"
-amends "@bark/core/Manifest.pkl"
-```
-
 ### Implementation directions
 
 The manifest system should be implemented as a standard library type plus a pre-projection manifest discovery/indexing pass.
@@ -255,9 +243,7 @@ The v0 manifest type should remain minimal and concrete.
 
 It should be a single non-generic Bark schema module.
 
-Pkl 0.31 does not support user-defined generic classes, and Bark's generated registry currently imports schemas as concrete single-file modules.
-
-The v0 registry should therefore refer to one concrete manifest schema module, not to a parameterized manifest type.
+Pkl 0.31 does not support user-defined generic classes.
 
 The authored manifest should not include hash or size.
 
@@ -265,7 +251,7 @@ The manifest should include:
 
 ```pkl
 id: String
-target: G.PosixFileName
+target: ManifestTargetName
 
 description: String?
 tags: Mapping<String, TagValue>
@@ -280,9 +266,7 @@ isDir: Boolean = false
 String | Number | Boolean
 ```
 
-`target` should be a narrow basename-only string type by default.
-
-The final v0 name may be `G.PosixFileName` directly or a manifest-specific alias with equivalent basename-only behavior.
+`target` is a narrow basename-only string type.
 
 ### Implications
 
@@ -352,13 +336,11 @@ This remains an aspirational type-system direction, not a v0 implementation shap
 
 It is not available as a user-defined generic class in current Pkl.
 
-Until Pkl and/or Bark's registry can support a better abstraction, specialization should use concrete manifest schema files, subclasses, or wrappers.
+Until Pkl can support a better abstraction, specialization should use concrete manifest schema files, subclasses, or wrappers.
 
 The exact future Pkl syntax and type parameters are not locked.
 
 The final type name for `TargetName` is not locked.
-
-The final definition of `Number` in `TagValue` is not locked; it may map to Pkl numeric types explicitly.
 
 ### Implementation directions
 
@@ -437,7 +419,7 @@ Generated metadata may later include MIME type, but this is not part of the auth
 
 ### Implementation directions
 
-A generated metadata file should carry physical information such as manifest path and target path.
+The generated metadata should carry physical information such as manifest path and target path.
 
 The manifest itself should stay as authored domain metadata.
 
@@ -604,6 +586,8 @@ A projected manifest should use the target name as its projection key.
 
 The key should not be the manifest filename stem.
 
+Not implemented: the key is currently the filename stem, `receipt.pdf.manifest`.
+
 ### Implications
 
 This:
@@ -704,13 +688,11 @@ receipt.pdf
 
 ### Explicit decisions
 
-All `*.manifest.pkl` files in the governed repository are globally prechecked before projection.
+All `*.manifest.pkl` files among the barkfile's `imports` are globally prechecked before projection.
 
 This applies even when a manifest is behind an index boundary and not projected.
 
 Manifest precheck is strict.
-
-`.bark` internal/generated areas are not part of this scan.
 
 ### Implications
 
@@ -735,19 +717,6 @@ Even if `index.pkl` does not import `unused.pdf.manifest.pkl`, the manifest file
 
 If `unused.pdf` is missing, validation fails.
 
-### Undecided details
-
-The exact ignored path rules are not fully locked.
-
-Known excluded areas:
-
-```txt
-.bark/internal
-.bark/generated
-```
-
-Additional ignored areas may be implementation-defined.
-
 ### Implementation directions
 
 The pre-projection manifest pass should run before projection generation.
@@ -766,7 +735,7 @@ At minimum, it should check:
 7. target is basename-only
 8. sidecar target name matches target
 9. target exists
-10. target kind matches isDir
+10. target kind matches isDir (not implemented)
 ```
 
 ---
@@ -848,13 +817,9 @@ MIME detection is not required.
 
 ### Explicit decisions
 
-A generated projection metadata file is necessary.
+The output carries `metadata` beside `projection`. It includes at least the manifest index.
 
-It should exist beside the generated projection.
-
-It must include at least the manifest index.
-
-The metadata file contains evaluated/generated system data, not authored manifest data.
+The metadata contains evaluated/generated system data, not authored manifest data.
 
 ### Implications
 
@@ -868,19 +833,6 @@ The metadata is useful for API consumers, file-serving systems, mirrored storage
 
 ### Examples
 
-Generated files may conceptually include:
-
-```txt
-ProjectionSchema.pkl
-projection.pkl
-ProjectionMetaSchema.pkl
-projection-meta.pkl
-```
-
-The exact filenames are not locked.
-
-Metadata shape:
-
 ```pkl
 manifestIndex {
   ["018f4f55-..."] {
@@ -892,27 +844,7 @@ manifestIndex {
 }
 ```
 
-### Undecided details
-
-The final metadata filename is undecided.
-
-The final metadata schema filename is undecided.
-
-The final metadata validation strategy is undecided.
-
-Known options:
-
-```txt
-1. projection-meta.pkl amends a generated ProjectionMetaSchema.pkl.
-2. projection.pkl attaches metadata and validates projection + metadata together.
-3. a separate validation command validates metadata.
-```
-
-No option is locked.
-
 ### Implementation directions
-
-The manifest precheck should generate or provide the data needed to render the metadata file.
 
 The metadata should include enough information to resolve:
 
@@ -1001,11 +933,9 @@ If a manifest id is not present in the generated manifest index, resource resolu
 
 ### Explicit decisions
 
-The manifest type should contain a special Bark marker.
+The manifest type contains a special Bark marker, `__bark = "manifest"`.
 
 The marker identifies the value as a Bark manifest.
-
-The exact marker field name and value are not locked.
 
 There will not be a global scan of every Pkl file to search for this marker.
 
@@ -1021,32 +951,6 @@ The marker does not create a repository-wide policing pass.
 
 A random projected value with similar fields is not automatically treated as a manifest unless it is backed by a manifest file and index entry.
 
-### Examples
-
-Possible marker shape:
-
-```pkl
-__bark = "manifest"
-```
-
-Alternative spelling is undecided.
-
-The important concept is:
-
-```txt
-special marker = expressive type identifier
-```
-
-not a bulky metadata object.
-
-### Undecided details
-
-The final marker field name is undecided.
-
-The final marker value is undecided.
-
-Whether future Bark-special file types reuse the same marker field is undecided.
-
 ### Implementation directions
 
 The precheck for `*.manifest.pkl` should require the marker.
@@ -1061,13 +965,15 @@ No global marker scan should be implemented for v0.
 
 Known Bark validation errors are collected during preprocessing rather than thrown.
 
-Detailed findings live in `metadata.preprocessErrors`. Postprocess converts any non-empty preprocessing error list into one aggregate `PREPROCESS_FAILED` result error, while its own coherence checks add their errors directly to `result.errors`. The aggregate error lists the named preprocessing errors and repeats their human-readable messages for result-only terminal output, without copying the structured error entries into the result list.
+Detailed findings live in `metadata.problems`. The barkfile's `checks` decide which of them become `result.errors`; the default checks raise all of them, plus any projected manifest whose id is not in the manifest index.
+
+A sidecar that does not amend `Manifest.pkl`, or breaks its type constraints, aborts evaluation. It is a type error, not a collected finding.
 
 Natural Pkl syntax, import, type, schema, and internal-invariant failures continue to fail at their normal evaluation point with full Pkl diagnostics.
 
 ### Implications
 
-The final postprocess envelope contains `projection`, `metadata`, and `result`. `result.errors.isEmpty` is the validity decision.
+The output contains `projection`, `metadata`, and `result`. `result.errors.isEmpty` is the validity decision.
 
 The semantic rule remains simple:
 
@@ -1076,48 +982,8 @@ A manifest is coherent if:
   its id is unique
   its sidecar name matches target
   its target exists
-  its target kind matches isDir
+  its target kind matches isDir (not implemented)
 ```
-
-Without force, postprocess does not publish the full envelope when result errors are present. Force permits publication but does not remove or downgrade any errors.
-
-### Examples
-
-Detailed preprocessing metadata:
-
-```pkl
-preprocessErrors = List(
-  new Errors.Error {
-    code = "MANIFEST_TARGET_MISSING"
-    message = "..."
-  }
-)
-```
-
-Final postprocess result:
-
-```pkl
-result {
-  errors = List(
-    new {
-      code = "PREPROCESS_FAILED"
-      message = "Preprocess failed with 1 error:\n\n1. MANIFEST_TARGET_MISSING\n   Manifest target missing.\n..."
-    }
-  )
-}
-```
-
-### Undecided details
-
-How a future procedure composer presents structured errors to CLI users is outside the Pkl system contract.
-
-### Implementation directions
-
-Keep detailed preprocessing findings only in metadata and avoid copying them into the final result.
-
-Use a single aggregate `PREPROCESS_FAILED` result error as the postprocess gate.
-
-Reserve throws for natural Pkl failures rather than Bark validation findings.
 
 ---
 
@@ -1146,7 +1012,7 @@ A manifest accidentally placed in a non-manifest table should fail through norma
 Table of manifests:
 
 ```pkl
-["files"] = Table(Bark.Manifest)
+["files"] = new Meta.Table { schema = Manifest }
 ```
 
 Non-manifest table with accidental manifest:
@@ -1241,7 +1107,7 @@ Make a note in the document that manifest inclusion may later be covered by gene
 
 ### Explicit decisions
 
-The following make the Bark result invalid; representable findings are structured validation errors rather than Pkl exceptions:
+The following make the Bark result invalid. Cases 1, 2 and 4 are structured validation errors. Case 6 is not implemented. The rest are Pkl errors:
 
 ```txt
 1. target file or directory missing
@@ -1390,30 +1256,4 @@ manifestIndex {
   }
 }
 ```
-
-### Undecided details
-
-The remaining undecided details are:
-
-```txt
-1. final Bark manifest marker field name and value
-2. future Manifest generic/type-argument direction after v0 concrete schema
-3. final projection metadata file names
-4. final Resource object shape
-5. final generic glob/import table shorthand
-6. exact diagnostics formatting
-```
-
-### Implementation directions
-
-Implement the manifest design in this order:
-
-```txt
-1. Define minimal Bark Manifest type.
-2. Add global *.manifest.pkl discovery.
-3. Validate manifest sidecar, id, target, marker, uniqueness, and target kind.
-4. Generate manifestIndex metadata.
-5. Project manifests according to normal projection context.
-6. Resolve resources through manifest.id and manifestIndex.
-7. Carry preprocessing findings through metadata and enforce them through the postprocess result.
-```
+
