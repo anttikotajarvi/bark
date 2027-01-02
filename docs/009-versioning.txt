@@ -1,0 +1,114 @@
+VERSIONING AND UPDATES
+
+Status: planned, nothing implemented yet.
+
+
+GOAL
+
+  - The schema repo (.bark) decides which bark versions a data repo may use.
+    PklProject cannot decide it, since it is on the unprotected data side.
+  - Every commit on a data repo's main branch builds, also across upgrades.
+  - One machine or git host can serve repos on different bark versions.
+
+
+1. barkVersion
+
+  The barkfile declares the oldest bark version the repo works with:
+
+      barkVersion = "1.1.0"
+
+  The core accepts it if the major version is the same and the core is not
+  older. While bark is 0.x, the minor version must also be the same.
+
+      BARKFILE   CORE     RESULT
+      1.1.0      1.1.2    ok
+      1.0.0      1.1.2    ok
+      1.1.0      1.0.0    error, the core lacks features the repo may use
+      1.1.0      2.0.0    error, the repo needs migrating
+      0.2.0      0.3.0    error, minor versions are breaking while 0.x
+
+  - It is a type constraint in core/Barkfile.pkl, so it works without the CLI.
+  - It replaces __apiVersion, which is removed.
+  - The constraint only runs when barkVersion is read, so the CLI reads it
+    before anything else in the barkfile.
+  - The owner of .bark raises it when using a newer feature or migrating to a
+    new major version. No command edits it.
+  - It catches mistakes, not tampering: PklProject can point at a modified core.
+
+  The core's version lives in core/sys/constants.pkl, and core/PklProject
+  imports it. Go's constants.CoreVersion is a second copy, so a test compares
+  the two.
+
+
+2. SWITCHING BINARIES
+
+  The CLI and the core are released together, and a repo is always run by the
+  CLI of the same version as its core. On start, bark:
+
+    1. Finds the repo and reads the core version from PklProject.deps.json.
+    2. Runs normally if that is its own version.
+    3. Otherwise runs ~/.cache/bark/v<version>/bark with the same arguments,
+       downloading it from the GitHub release first if it is missing.
+
+  There are no install, use or list commands.
+
+  Rules:
+  - Never switch for a local core dependency (example/) or a development build.
+  - Never switch for `init` and `update`, since they choose the version.
+  - Never switch twice in one run.
+  - Build the download URL from the version number only, never from the URI in
+    the repo. Whoever pushes data picks the version, so this limits them to
+    official releases.
+  - Download to a temporary file and rename it, so that concurrent runs never
+    see a partial binary.
+  - Keep these stable, since old binaries must be able to start newer ones: the
+    location and format of PklProject.deps.json, the release URL, and the asset
+    names (bark-<os>-<arch>).
+
+  Binaries released before this exists have to be replaced by hand once.
+
+
+3. bark update
+
+    1. Sets the new core URI in PklProject.
+    2. Runs `pkl project resolve`.
+
+  - It does not replace any binary. The matching one is used on the next run.
+  - It stops if barkVersion does not allow the new version. Crossing a major
+    version therefore needs a change in .bark first.
+  - It leaves a local core dependency alone.
+
+
+4. GIT HOST
+
+  Each data commit records the .bark commit it was built against. An upgrade
+  then goes:
+
+    1. Push the upgraded .bark. Data main still uses the old commit and builds.
+    2. Push the migrated data and the new .bark commit together.
+
+  The hook accepts a push only if:
+  - the recorded commit is on .bark's main branch
+  - it is not older than the one already on data main
+  - the `bark` dependency is an official release
+  - `bark project` passes
+
+  SECURITY: the hook evaluates a pushed PklProject. Its evaluatorSettings can
+  name external readers, which are commands that Pkl runs, so anyone who can
+  push data could run code on the host. The hook must reject those settings
+  before evaluating with them, or run in a sandbox.
+
+
+ORDER OF WORK
+
+  1. barkVersion
+  2. Switching binaries
+  3. bark update
+  4. Git host hook
+
+
+OPEN
+
+  - How a data repo records its .bark commit. A git submodule does this already.
+  - The Pkl version. All repos on a machine share one `pkl` executable. If a Pkl
+    release breaks an older bark, bark could choose one through PKL_EXEC.
