@@ -1,10 +1,10 @@
-/// Shared by `FileInitializer` and `DirInitializer`. `bark add` sets `path`; read it
+/// Shared by `FileInitializer` and `DirInitializer`. Bark sets `path`; read it
 /// as `module.path`.
 abstract module bark.sys.InitializerBase
 
 import "../Constants.pkl"
 
-/// Repo-relative path given to `bark add`.
+/// Repo-relative path being created.
 hidden path: String
 
 /// Last segment of `path`.
@@ -14,10 +14,11 @@ hidden name: String = path.split("/").last
 hidden relRoot: String
 
 /// Repo-relative path of the node's schema, or its URI if outside the repo. Set by `bark add`.
-hidden schemaPath: String
+hidden schemaPath: String =
+  throw("`\(path)` has no schema: only `bark add` sets one. Write the schema's path in the initializer instead.")
 
 /// Import path from where files are written to the node's schema.
 hidden schemaImport: String = if (schemaPath.contains(":/")) schemaPath else relRoot + schemaPath
 
-/// The barkfile's `constants`. Set by `bark add`.
+/// The barkfile's `constants`. Set by bark.
 hidden constants: Constants = Constants

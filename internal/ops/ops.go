@@ -47,6 +47,8 @@ func decodeOp(raw json.RawMessage) (Op, error) {
 	switch h.Op {
 	case "add":
 		o = &AddOp{}
+	case "insert":
+		o = &InsertOp{}
 	default:
 		return nil, barkerr.UnknownOp(barkerr.UnknownOpCtx{Op: h.Op})
 	}

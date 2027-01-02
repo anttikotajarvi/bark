@@ -99,7 +99,10 @@ CANDIDATES:
     > Design in docs/002-manifest-design.md section 12.
   - ADD: writing the projection to files (SYSTEM)
     > The old version wrote a typed schema and projection into .bark/output, for the editor and other Pkl files. The new CLI only prints JSON.
-  - ADD: `bark insert` (SYSTEM)
-    > Adds a file at a path that isn't in the graph. `bark add` refuses those. Skip until a real case comes up.
+  X ADD: `bark insert` (SYSTEM)
+    > Creates any path from an initializer file you pick. With `bark add` the graph picks it. Scripts: `Ops.insert`.
+  - ADD: typed options for ops, like `--field=expr` (SYSTEM)
+    > Sets an initializer's own typed properties. Scripts keep plain string args, so passing one down takes an explicit conversion.
+    > Initializers would need `extends` to declare properties, so `FileInitializer` and `DirInitializer` must become open modules.
   - ADD: shorthand for including a group of files as a table (SYSTEM)
     > Like `asTable(import*("*.pkl"))`. Deferred in docs/002-manifest-design.md section 16. Skip until needed.

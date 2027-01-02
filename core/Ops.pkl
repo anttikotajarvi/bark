@@ -2,8 +2,12 @@
 /// Rendered as JSON for the CLI.
 module bark.Ops
 
+import "Constants.pkl"
+import "FileInitializer.pkl"
+import "DirInitializer.pkl"
+
 /// Any operation. A closed union: scripts can't add their own kinds.
-typealias Op = AddOp   // later: AddOp | RmOp | MvOp
+typealias Op = AddOp | InsertOp   // later: RmOp | MvOp
 
 abstract class BaseOp {
   /// Which kind of operation this is, for the CLI.
@@ -21,5 +25,33 @@ class AddOp extends BaseOp {
   function init(name: String): AddOp = (this) { initializer = name }
 }
 
+/// Creates `path` from an initializer the caller picks. The graph is not consulted, so
+/// any path works. The CLI gets only the files: the initializer runs here.
+class InsertOp extends BaseOp {
+  fixed op = "insert"
+  /// Repo-relative path, e.g. "unsorted/P1"; no ".pkl".
+  path: String
+  hidden initializer: FileInitializer | DirInitializer
+  /// The barkfile's `constants`. Set by the CLI.
+  hidden constants: Constants = Constants
+
+  local filled =
+    let (p = path)
+    let (c = constants)
+      (initializer) {
+        path = p
+        constants = c
+      }
+  /// File text keyed by repo-relative path; no files means an empty directory.
+  fixed files: Mapping<String, String> =
+    if (filled is FileInitializer)
+      new Mapping { ["\(path).pkl"] = filled.text }
+    else
+      new Mapping { for (key, file in (filled as DirInitializer).files) { ["\(path)/\(key)"] = file.text } }
+}
+
 // The parameter can't be called `path`: inside the object that name is the property itself.
 function add(target: String): AddOp = new AddOp { path = target }
+
+function insert(target: String, init: FileInitializer | DirInitializer): InsertOp =
+  new InsertOp { path = target; initializer = init }

@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 
@@ -31,7 +32,7 @@ func new_BARK_cmd(f *flags) *cobra.Command {
 	}
 	root.PersistentFlags().BoolVar(&f.noHooks, "no-hooks", false, "fail any hook read, for a reproducible run")
 	root.PersistentFlags().BoolVarP(&f.verbose, "verbose", "v", false, "show error context and causes")
-	root.AddCommand(new_INIT_cmd(), new_ROOT_cmd(), new_ADD_cmd(f), new_RUN_cmd(f), new_PROJECT_cmd(f))
+	root.AddCommand(new_INIT_cmd(), new_ROOT_cmd(), new_ADD_cmd(f), new_INSERT_cmd(f), new_RUN_cmd(f), new_PROJECT_cmd(f))
 	return root
 }
 
@@ -109,6 +110,44 @@ func new_ADD_cmd(f *flags) *cobra.Command {
 	}
 	cmd.Flags().StringVar(&initializer, "init", "default", "initializer to run")
 	cmd.RegisterFlagCompletionFunc("init", completeInitializer)
+	return cmd
+}
+
+func new_INSERT_cmd(f *flags) *cobra.Command {
+	var initializer string
+	cmd := &cobra.Command{
+		Use:   "insert <path> --init <file>",
+		Short: "Create any path by running an initializer file",
+		Long: `Create any path by running an initializer file. The path need not be in the graph.
+
+<path> and <file> are relative to the current directory. A leading / means the data repo root.`,
+		DisableFlagsInUseLine: true,
+		// Checks --init here, so leaving it out counts as a usage mistake.
+		Args: func(cmd *cobra.Command, args []string) error {
+			if initializer == "" {
+				return errors.New("--init is required: the initializer file to run")
+			}
+			return cobra.ExactArgs(1)(cmd, args)
+		},
+		RunE: func(_ *cobra.Command, args []string) error {
+			ws, err := workspace.FromCwd()
+			if err != nil {
+				return err
+			}
+			ws.NoHooks = f.noHooks
+			target, err := ws.QueryPath(args[0])
+			if err != nil {
+				return err
+			}
+			initPath, err := ws.QueryPath(initializer)
+			if err != nil {
+				return err
+			}
+			return engine.RunInsert(ws, target, string(initPath))
+		},
+	}
+	cmd.Flags().StringVar(&initializer, "init", "", "initializer file to run")
+	cmd.MarkFlagFilename("init", "pkl")
 	return cmd
 }
 

@@ -1,0 +1,11 @@
+/// Renders operations for the CLI. Called by the CLI and by other `cli` modules.
+module bark.cli.renderOps
+
+import "../Barkfile.pkl"
+import "../Ops.pkl"
+
+/// `ops` as a JSON array.
+function renderOps(barkfile: Barkfile, ops: Listing<Ops.Op>): String =
+  let (c = barkfile.constants)
+  let (filled = ops.toList().map((op) -> if (op is Ops.InsertOp) (op) { constants = c } else op))
+    new JsonRenderer { indent = "" }.renderValue(filled)

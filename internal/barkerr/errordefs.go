@@ -113,12 +113,15 @@ func (c TargetExistsCtx) Message() string {
 }
 
 type OutputOutsideTargetCtx struct {
-	Initializer string `json:"initializer"`
+	Initializer string `json:"initializer,omitempty"` // empty for an insert
 	Target      string `json:"target"`
 	Path        string `json:"path"`
 }
 
 func (c OutputOutsideTargetCtx) Message() string {
+	if c.Initializer == "" {
+		return fmt.Sprintf("%s: the initializer writes outside it: %s", c.Target, c.Path)
+	}
 	return fmt.Sprintf("%s: initializer %s writes outside it: %s", c.Target, c.Initializer, c.Path)
 }
 

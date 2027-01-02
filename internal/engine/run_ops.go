@@ -15,6 +15,8 @@ func runOps(ctx context.Context, s *session.Session, list []ops.Op) error {
 		switch op := op.(type) {
 		case *ops.AddOp:
 			err = Add(ctx, s, op)
+		case *ops.InsertOp:
+			err = Insert(s, op)
 		default:
 			err = barkerr.UnknownOp(barkerr.UnknownOpCtx{Op: fmt.Sprintf("%T", op)})
 		}

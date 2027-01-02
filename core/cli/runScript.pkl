@@ -2,8 +2,9 @@
 module bark.cli.runScript
 
 import "../Barkfile.pkl"
+import "renderOps.pkl"
 
 /// The operations of script `name` run with `scriptArgs`, as a JSON array.
 /// The CLI checks that `name` exists.
 function runScript(barkfile: Barkfile, name: String, scriptArgs: List<String>): String =
-  new JsonRenderer { indent = "" }.renderValue((barkfile.scripts[name]) { args = scriptArgs }.ops)
+  renderOps.renderOps(barkfile, (barkfile.scripts[name]) { args = scriptArgs }.ops)

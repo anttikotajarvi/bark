@@ -1,6 +1,6 @@
 # Scripts
 
-Status: scripts work (`core/Script.pkl`, `core/Ops.pkl`, `bark run`), with `add` as the only operation. What is left here is the reasoning behind them, and the constraints on later verbs (`rm`, `mv`).
+Status: scripts work (`core/Script.pkl`, `core/Ops.pkl`, `bark run`), with `add` and `insert` as the operations. What is left here is the reasoning behind them, and the constraints on later verbs (`rm`, `mv`).
 
 ## 1. Purpose
 

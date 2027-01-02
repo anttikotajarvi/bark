@@ -150,8 +150,7 @@ func initGather(fs *stagefs.FS, init runInit, iName string, target coretypes.Que
 	}
 	// An initializer may only write its own entry file, or under its own directory.
 	for f := range files {
-		c := path.Clean(f)
-		if c != string(target)+".pkl" && !strings.HasPrefix(c, string(target)+"/") {
+		if !insideTarget(target, f) {
 			return barkerr.OutputOutsideTarget(barkerr.OutputOutsideTargetCtx{Initializer: iName, Target: string(target), Path: f})
 		}
 	}
@@ -160,6 +159,12 @@ func initGather(fs *stagefs.FS, init runInit, iName string, target coretypes.Que
 	// parents output. This seems reasonable.
 	maps.Copy(p.files, files)
 	return nil
+}
+
+// insideTarget reports whether file f is target's own entry file or under its directory.
+func insideTarget(target coretypes.QueryPath, f string) bool {
+	c := path.Clean(f)
+	return c == string(target)+".pkl" || strings.HasPrefix(c, string(target)+"/")
 }
 func logicalParent(path coretypes.QueryPath) coretypes.QueryPath {
 	return coretypes.QueryPath(filepath.Dir(filepath.Clean(string(path))))
